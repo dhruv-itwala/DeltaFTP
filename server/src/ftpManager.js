@@ -215,11 +215,30 @@ async function renameItem(credentials, oldPath, newPath) {
   }
 }
 
+/**
+ * Save text/code content directly to a remote FTP file using a Readable stream.
+ */
+async function saveTextFile(credentials, remoteFilePath, content) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    const { Readable } = require('stream');
+    const stream = Readable.from([Buffer.from(content, 'utf-8')]);
+    await client.uploadFrom(stream, remoteFilePath);
+    client.close();
+    return { success: true, path: remoteFilePath };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
 module.exports = {
   testConnection,
   listDirectory,
   streamFile,
   uploadFile,
+  saveTextFile,
   createDirectory,
   deleteItem,
   renameItem

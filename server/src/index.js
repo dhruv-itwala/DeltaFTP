@@ -299,6 +299,21 @@ app.post('/api/ftp/upload', upload.single('file'), async (req, res) => {
   }
 });
 
+// Save Text / Code File Content
+app.post('/api/ftp/save-text', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const { path: remotePath, content } = req.body;
+    if (!remotePath || content === undefined) {
+      return res.status(400).json({ error: 'path and content are required' });
+    }
+    const result = await ftpManager.saveTextFile(credentials, remotePath, content);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Create Directory
 app.post('/api/ftp/mkdir', async (req, res) => {
   try {

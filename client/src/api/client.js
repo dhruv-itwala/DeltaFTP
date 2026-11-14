@@ -89,6 +89,15 @@ export const uploadFtpFile = async (credentials, targetPath, file, uploadId) => 
   return data;
 };
 
+export const saveFtpTextFile = async (credentials, remotePath, content) => {
+  const { data } = await api.post('/ftp/save-text', {
+    ...credentials,
+    path: remotePath,
+    content
+  });
+  return data;
+};
+
 export const createFtpDir = async (credentials, remotePath) => {
   const { data } = await api.post('/ftp/mkdir', { ...credentials, path: remotePath });
   return data;
