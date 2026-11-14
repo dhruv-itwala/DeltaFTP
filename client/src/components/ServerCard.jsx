@@ -2,16 +2,15 @@ import React from 'react';
 import { 
   Smartphone, 
   Laptop, 
-  Server, 
   Key, 
-  CheckCircle2, 
   Zap, 
   ArrowRight,
   ShieldCheck,
-  Settings2
+  Settings2,
+  Loader2
 } from 'lucide-react';
 
-export default function ServerCard({ server, onConnect, onConfigure }) {
+export default function ServerCard({ server, onConnect, onConfigure, isConnecting }) {
   const isMobile = server.port === 2026 ||
                    server.port === 2121 || 
                    server.port === 2221 || 
@@ -23,29 +22,29 @@ export default function ServerCard({ server, onConnect, onConfigure }) {
   const hasSaved = server.hasSavedCredential && server.savedDevice;
 
   return (
-    <div className="group relative bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-5 transition-all duration-200 shadow-lg hover:shadow-indigo-500/10 flex flex-col justify-between">
+    <div className="group relative bg-white hover:bg-slate-50/50 border border-slate-200/80 hover:border-indigo-300 rounded-2xl p-5 transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between">
       
       {/* Top Header */}
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 duration-200 ${
               isMobile 
-                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400' 
-                : 'bg-indigo-500/10 border border-indigo-500/20 text-indigo-400'
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600' 
+                : 'bg-indigo-50 border border-indigo-200 text-indigo-600'
             }`}>
               {isMobile ? <Smartphone className="w-6 h-6" /> : <Laptop className="w-6 h-6" />}
             </div>
             <div>
-              <h3 className="font-semibold text-base text-white group-hover:text-indigo-300 transition-colors">
+              <h3 className="font-bold text-base text-slate-900 group-hover:text-indigo-600 transition-colors">
                 {displayName}
               </h3>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="font-mono text-xs text-slate-400">
+                <span className="font-mono text-xs font-medium text-slate-600">
                   {server.ip}:{server.port}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
-                  <Zap className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+                  <Zap className="w-3 h-3 text-emerald-500" />
                   {server.latencyMs}ms
                 </span>
               </div>
@@ -55,7 +54,8 @@ export default function ServerCard({ server, onConnect, onConfigure }) {
           {/* Quick config button */}
           <button
             onClick={() => onConfigure(server)}
-            className="p-1.5 text-slate-500 hover:text-slate-300 rounded-lg hover:bg-slate-800 transition-colors"
+            disabled={isConnecting}
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50"
             title="Configure Credentials"
           >
             <Settings2 className="w-4 h-4" />
@@ -64,8 +64,8 @@ export default function ServerCard({ server, onConnect, onConfigure }) {
 
         {/* Banner Details */}
         {server.banner && (
-          <div className="bg-slate-950/60 rounded-lg px-2.5 py-1.5 border border-slate-800/80 mb-4">
-            <p className="text-[11px] font-mono text-slate-400 truncate" title={server.banner}>
+          <div className="bg-slate-50 rounded-xl px-3 py-1.5 border border-slate-200/70 mb-4">
+            <p className="text-[11px] font-mono text-slate-600 truncate" title={server.banner}>
               {server.banner}
             </p>
           </div>
@@ -74,13 +74,13 @@ export default function ServerCard({ server, onConnect, onConfigure }) {
         {/* Credentials Status */}
         <div className="flex items-center gap-2 mb-4">
           {hasSaved ? (
-            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-md">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Saved login: <strong className="text-emerald-300">{server.savedDevice.username || 'anonymous'}</strong></span>
+            <div className="inline-flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Saved login: <strong className="text-emerald-950 font-semibold">{server.savedDevice.username || 'anonymous'}</strong></span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 text-xs text-amber-400/90 bg-amber-950/30 border border-amber-800/40 px-2.5 py-1 rounded-md">
-              <Key className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
+              <Key className="w-3.5 h-3.5 text-amber-600" />
               <span>No credentials saved</span>
             </div>
           )}
@@ -88,13 +88,29 @@ export default function ServerCard({ server, onConnect, onConfigure }) {
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+      <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
         <button
           onClick={() => onConnect(server, hasSaved ? server.savedDevice : null)}
-          className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-medium text-xs py-2.5 px-4 rounded-xl shadow-md shadow-indigo-600/20 transition-all"
+          disabled={isConnecting}
+          className={`flex-1 flex items-center justify-center gap-2 font-semibold text-xs py-2.5 px-4 rounded-xl shadow-xs transition-all duration-150 ${
+            isConnecting
+              ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+              : hasSaved
+                ? 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-emerald-600/20'
+                : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-indigo-600/20'
+          }`}
         >
-          <span>{hasSaved ? '1-Click Connect' : 'Connect'}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          {isConnecting ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Connecting...</span>
+            </>
+          ) : (
+            <>
+              <span>{hasSaved ? '1-Click Connect' : 'Connect'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </>
+          )}
         </button>
       </div>
 

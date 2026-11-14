@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { X, UploadCloud, File, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { X, UploadCloud, File, AlertCircle, Loader2 } from 'lucide-react';
 import { uploadFtpFile } from '../api/client';
 
 export default function UploadModal({ 
@@ -34,7 +34,7 @@ export default function UploadModal({
   };
 
   const startUpload = async () => {
-    if (files.length === 0) return;
+    if (files.length === 0 || isUploading) return;
     setIsUploading(true);
     setError(null);
 
@@ -65,20 +65,20 @@ export default function UploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg bg-white border border-slate-200/90 rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/40">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/70">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/60">
               <UploadCloud className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-100 text-sm">
-                Upload to Remote Folder
+              <h3 className="font-bold text-slate-900 text-sm">
+                Upload Files to Server
               </h3>
-              <p className="text-xs text-slate-400 font-mono">
+              <p className="text-xs text-slate-500 font-mono">
                 Target: {currentPath || '/'}
               </p>
             </div>
@@ -86,7 +86,7 @@ export default function UploadModal({
           <button 
             onClick={onClose}
             disabled={isUploading}
-            className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -97,20 +97,25 @@ export default function UploadModal({
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-950/40 hover:bg-slate-950/70 transition-all duration-150"
+            onClick={() => !isUploading && fileInputRef.current?.click()}
+            className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-150 ${
+              isUploading 
+                ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-60' 
+                : 'border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/20 cursor-pointer'
+            }`}
           >
             <input
               type="file"
               multiple
+              disabled={isUploading}
               ref={fileInputRef}
               onChange={handleFileSelect}
               className="hidden"
             />
-            <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/60 flex items-center justify-center mx-auto mb-3 shadow-2xs">
               <UploadCloud className="w-7 h-7" />
             </div>
-            <p className="text-sm font-medium text-slate-200">
+            <p className="text-sm font-bold text-slate-800">
               Click to browse or drag &amp; drop files here
             </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -120,20 +125,20 @@ export default function UploadModal({
 
           {/* Selected Files List */}
           {files.length > 0 && (
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              <p className="text-xs font-semibold text-slate-400">
+            <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+              <p className="text-xs font-bold text-slate-700">
                 Selected {files.length} file{files.length > 1 ? 's' : ''}:
               </p>
               {files.map((f, idx) => (
                 <div 
                   key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs shadow-2xs"
                 >
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <File className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span className="text-slate-200 truncate">{f.name}</span>
+                    <File className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span className="text-slate-800 font-medium truncate">{f.name}</span>
                   </div>
-                  <span className="text-slate-400 font-mono shrink-0">{formatSize(f.size)}</span>
+                  <span className="text-slate-500 font-mono shrink-0 font-medium">{formatSize(f.size)}</span>
                 </div>
               ))}
             </div>
@@ -142,13 +147,13 @@ export default function UploadModal({
           {/* Upload Progress Bar */}
           {isUploading && (
             <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs text-slate-300">
-                <span>Uploading {currentFileIndex + 1} of {files.length}: {files[currentFileIndex]?.name}</span>
-                <span className="font-mono">{progress}%</span>
+              <div className="flex justify-between text-xs text-slate-700 font-medium">
+                <span className="truncate pr-2">Uploading {currentFileIndex + 1} of {files.length}: {files[currentFileIndex]?.name}</span>
+                <span className="font-mono font-bold text-indigo-600 shrink-0">{progress}%</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                 <div 
-                  className="h-full bg-indigo-500 transition-all duration-150 rounded-full"
+                  className="h-full bg-indigo-600 transition-all duration-150 rounded-full"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -157,19 +162,19 @@ export default function UploadModal({
 
           {/* Error Message */}
           {error && (
-            <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
               disabled={isUploading}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-800 transition-colors disabled:opacity-40"
             >
               Cancel
             </button>
@@ -177,7 +182,7 @@ export default function UploadModal({
               type="button"
               onClick={startUpload}
               disabled={files.length === 0 || isUploading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold shadow-md shadow-indigo-600/25 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isUploading ? (
                 <>
