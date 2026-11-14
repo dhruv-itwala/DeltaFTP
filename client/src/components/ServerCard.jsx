@@ -12,10 +12,12 @@ import {
 } from 'lucide-react';
 
 export default function ServerCard({ server, onConnect, onConfigure }) {
-  const isMobile = server.port === 2121 || 
+  const isMobile = server.port === 2026 ||
+                   server.port === 2121 || 
                    server.port === 2221 || 
                    server.port === 8021 || 
-                   (server.detectedName && server.detectedName.toLowerCase().includes('phone'));
+                   (server.detectedName && server.detectedName.toLowerCase().includes('phone')) ||
+                   (server.detectedName && server.detectedName.toLowerCase().includes('mobile'));
 
   const displayName = server.savedDevice?.label || server.detectedName || 'FTP Server';
   const hasSaved = server.hasSavedCredential && server.savedDevice;

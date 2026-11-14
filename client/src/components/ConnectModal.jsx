@@ -12,7 +12,7 @@ export default function ConnectModal({
   if (!isOpen) return null;
 
   const [host, setHost] = useState(server?.ip || '');
-  const [port, setPort] = useState(server?.port || 2121);
+  const [port, setPort] = useState(server?.port || 2026);
   const [label, setLabel] = useState(initialCredentials?.label || server?.detectedName || '');
   const [user, setUser] = useState(initialCredentials?.username || 'anonymous');
   const [password, setPassword] = useState(initialCredentials?.password || '');
@@ -25,7 +25,7 @@ export default function ConnectModal({
   useEffect(() => {
     if (server) {
       setHost(server.ip || '');
-      setPort(server.port || 2121);
+      setPort(server.port || 2026);
       setLabel(initialCredentials?.label || server.savedDevice?.label || server.detectedName || '');
       setUser(initialCredentials?.username || server.savedDevice?.username || 'anonymous');
       setPassword(initialCredentials?.password || server.savedDevice?.password || '');

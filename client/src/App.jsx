@@ -55,9 +55,27 @@ export default function App() {
 
   // Manual search / direct connect input
   const [manualIp, setManualIp] = useState('');
-  const [manualPort, setManualPort] = useState(2121);
+  const [manualPort, setManualPort] = useState(2026);
   const [manualProbing, setManualProbing] = useState(false);
   const [manualError, setManualError] = useState(null);
+
+  // Scanned ports list
+  const [portsInput, setPortsInput] = useState(() => {
+    return localStorage.getItem('deltaftp_ports') || '2026, 2121, 21, 2221, 8021';
+  });
+
+  const getParsedPorts = () => {
+    const list = portsInput
+      .split(',')
+      .map(p => Number(p.trim()))
+      .filter(p => !isNaN(p) && p > 0 && p <= 65535);
+    return list.length > 0 ? list : [2026, 2121, 21, 2221, 8021];
+  };
+
+  const handlePortsChange = (newVal) => {
+    setPortsInput(newVal);
+    localStorage.setItem('deltaftp_ports', newVal);
+  };
 
   // Initial load
   useEffect(() => {
@@ -72,7 +90,7 @@ export default function App() {
       const devs = await getSavedDevices();
       setSavedDevices(devs);
 
-      // Perform initial quick scan
+      // Perform initial quick scan including port 2026
       handleScan(net?.primary?.subnetPrefix);
     } catch (err) {
       console.error('Error loading initial data:', err);
@@ -88,11 +106,12 @@ export default function App() {
     }
   };
 
-  const handleScan = async (overrideSubnet) => {
+  const handleScan = async (overrideSubnet, customPorts) => {
     setIsScanning(true);
     try {
       const prefix = overrideSubnet || networkInfo?.primary?.subnetPrefix;
-      const res = await scanNetwork({ subnetPrefix: prefix });
+      const ports = customPorts || getParsedPorts();
+      const res = await scanNetwork({ subnetPrefix: prefix, ports });
       setScanResult(res);
       setDiscoveredServers(res.servers || []);
     } catch (err) {
@@ -234,9 +253,22 @@ export default function App() {
                     <span>{isScanning ? 'Scanning Subnet...' : 'Scan Subnet Now'}</span>
                   </button>
 
-                  <span className="text-xs text-slate-400 font-mono">
-                    Subnet: <strong className="text-slate-200">{networkInfo?.primary?.subnetPrefix || '192.168.0'}.0/24</strong> (Ports: 21, 2121, 2221, 8021)
-                  </span>
+                  <div className="flex items-center gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                    <span className="text-slate-400">Subnet:</span>
+                    <strong className="text-slate-200 font-mono">{networkInfo?.primary?.subnetPrefix || '192.168.0'}.0/24</strong>
+                  </div>
+
+                  <div className="flex items-center gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                    <span className="text-slate-400">Ports to Scan:</span>
+                    <input
+                      type="text"
+                      value={portsInput}
+                      onChange={(e) => handlePortsChange(e.target.value)}
+                      placeholder="2026, 2121, 21..."
+                      className="bg-transparent border-none text-indigo-300 font-mono focus:outline-none w-48 text-xs font-semibold"
+                      title="Edit ports to scan separated by commas"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

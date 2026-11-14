@@ -2,7 +2,7 @@ const net = require('net');
 const { getPrimaryInterface, getActiveInterfaces } = require('./utils/networkUtils');
 
 // Ports commonly used by mobile phone FTP apps and desktop servers
-const DEFAULT_FTP_PORTS = [21, 2121, 2221, 8021, 21212];
+const DEFAULT_FTP_PORTS = [2026, 2121, 21, 2221, 8021, 21212];
 
 /**
  * Probes a single host & port for an active FTP service with banner extraction.
@@ -86,13 +86,14 @@ function inferDeviceName(banner, port) {
   if (lower.includes('wifi ftp')) return 'Android Phone (WiFi FTP Server)';
   if (lower.includes('solid explorer')) return 'Android Phone (Solid Explorer)';
   if (lower.includes('primitive')) return 'Android Phone (Primitive FTPd)';
-  if (lower.includes('mi file manager') || lower.includes('xiaomi')) return 'Xiaomi Phone (ShareMe / Mi)';
+  if (lower.includes('file manager')) return 'Mobile Phone (File Manager)';
+  if (lower.includes('mi ') || lower.includes('xiaomi') || lower.includes('shareme')) return 'Xiaomi Phone (ShareMe / Mi)';
   if (lower.includes('pyftpdlib')) return 'Python FTP Server';
   if (lower.includes('filezilla')) return 'Desktop PC (FileZilla Server)';
   if (lower.includes('microsoft') || lower.includes('iis')) return 'Windows PC (IIS FTP)';
   if (lower.includes('pure-ftpd') || lower.includes('vsftpd')) return 'Linux PC / NAS (FTP)';
   
-  if (port === 2121 || port === 2221) return `Mobile Phone FTP (${port})`;
+  if (port === 2026 || port === 2121 || port === 2221) return `Mobile Phone FTP (${port})`;
   if (port === 21) return 'Standard FTP Server (Port 21)';
   return `FTP Server (${port})`;
 }
