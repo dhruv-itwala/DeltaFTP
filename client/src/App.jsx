@@ -121,6 +121,19 @@ export default function App() {
     }
   };
 
+  const getEnrichedServer = (server) => {
+    if (!server) return server;
+    const match = savedDevices.find(d => 
+      (d.lastIp === server.ip && Number(d.lastPort) === Number(server.port)) ||
+      (d.bannerSignature && server.banner && server.banner.toLowerCase().includes(d.bannerSignature.toLowerCase()))
+    );
+    return {
+      ...server,
+      hasSavedCredential: !!match,
+      savedDevice: match || server.savedDevice || null
+    };
+  };
+
   const handleManualProbe = async (e) => {
     e.preventDefault();
     if (!manualIp) return;
@@ -130,9 +143,9 @@ export default function App() {
     try {
       const res = await probeHost(manualIp.trim(), Number(manualPort));
       if (res.found && res.server) {
-        // Open connect modal with this server
-        setSelectedServerForConnect(res.server);
-        setInitialCredsForConnect(res.server.savedDevice || null);
+        const enriched = getEnrichedServer(res.server);
+        setSelectedServerForConnect(enriched);
+        setInitialCredsForConnect(enriched.savedDevice || null);
         setConnectModalOpen(true);
       } else {
         setManualError(`No active FTP server found on ${manualIp}:${manualPort}`);
@@ -145,13 +158,14 @@ export default function App() {
   };
 
   const handleConnectClick = (server, savedCreds) => {
-    if (savedCreds) {
+    const creds = savedCreds || getEnrichedServer(server).savedDevice;
+    if (creds) {
       // 1-Click Connect directly!
       setActiveConnection({
         host: server.ip,
         port: server.port,
-        user: savedCreds.username || 'anonymous',
-        password: savedCreds.password || ''
+        user: creds.username || 'anonymous',
+        password: creds.password || ''
       });
     } else {
       // Prompt modal for credentials
@@ -162,8 +176,9 @@ export default function App() {
   };
 
   const handleConfigureClick = (server) => {
-    setSelectedServerForConnect(server);
-    setInitialCredsForConnect(server.savedDevice || null);
+    const enriched = getEnrichedServer(server);
+    setSelectedServerForConnect(enriched);
+    setInitialCredsForConnect(enriched.savedDevice || null);
     setConnectModalOpen(true);
   };
 
@@ -374,14 +389,17 @@ export default function App() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {discoveredServers.map((server, idx) => (
-                    <ServerCard
-                      key={idx}
-                      server={server}
-                      onConnect={handleConnectClick}
-                      onConfigure={handleConfigureClick}
-                    />
-                  ))}
+                  {discoveredServers.map((server, idx) => {
+                    const enriched = getEnrichedServer(server);
+                    return (
+                      <ServerCard
+                        key={idx}
+                        server={enriched}
+                        onConnect={handleConnectClick}
+                        onConfigure={handleConfigureClick}
+                      />
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -397,6 +415,7 @@ export default function App() {
         onClose={() => setConnectModalOpen(false)}
         server={selectedServerForConnect}
         initialCredentials={initialCredsForConnect}
+        onDeviceSaved={refreshSavedDevices}
         onConnectSuccess={(creds) => {
           setActiveConnection(creds);
           refreshSavedDevices();

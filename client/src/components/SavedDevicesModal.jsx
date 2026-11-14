@@ -82,9 +82,17 @@ export default function SavedDevicesModal({
                         </span>
                         <span className="text-slate-600">•</span>
                         <span className="text-xs text-slate-400 flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                           User: <strong className="text-slate-200">{device.username || 'anonymous'}</strong>
                         </span>
+                        {device.password && (
+                          <>
+                            <span className="text-slate-600">•</span>
+                            <span className="text-xs text-slate-400">
+                              Pass: <span className="font-mono text-emerald-400">••••••</span>
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Key, Shield, Smartphone, HardDrive, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Key, Shield, Smartphone, HardDrive, Check, AlertCircle, Loader2, Save } from 'lucide-react';
 import { testFtpConnection, saveDevice } from '../api/client';
 
 export default function ConnectModal({ 
@@ -7,36 +7,52 @@ export default function ConnectModal({
   onClose, 
   server, 
   initialCredentials, 
-  onConnectSuccess 
+  onConnectSuccess,
+  onDeviceSaved
 }) {
   if (!isOpen) return null;
 
-  const [host, setHost] = useState(server?.ip || '');
-  const [port, setPort] = useState(server?.port || 2026);
-  const [label, setLabel] = useState(initialCredentials?.label || server?.detectedName || '');
-  const [user, setUser] = useState(initialCredentials?.username || 'anonymous');
-  const [password, setPassword] = useState(initialCredentials?.password || '');
+  const [host, setHost] = useState('');
+  const [port, setPort] = useState(2026);
+  const [label, setLabel] = useState('');
+  const [user, setUser] = useState('anonymous');
+  const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   
   const [testing, setTesting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [testStatus, setTestStatus] = useState(null); // { success: boolean, msg: string }
   const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
+    const creds = initialCredentials || server?.savedDevice;
     if (server) {
-      setHost(server.ip || '');
-      setPort(server.port || 2026);
-      setLabel(initialCredentials?.label || server.savedDevice?.label || server.detectedName || '');
-      setUser(initialCredentials?.username || server.savedDevice?.username || 'anonymous');
-      setPassword(initialCredentials?.password || server.savedDevice?.password || '');
+      setHost(server.ip || creds?.lastIp || '');
+      setPort(server.port || creds?.lastPort || 2026);
+      setLabel(creds?.label || server.detectedName || '');
+      setUser(creds?.username !== undefined ? creds.username : 'anonymous');
+      setPassword(creds?.password || '');
+    } else if (creds) {
+      setHost(creds.lastIp || '');
+      setPort(creds.lastPort || 2026);
+      setLabel(creds.label || '');
+      setUser(creds.username !== undefined ? creds.username : 'anonymous');
+      setPassword(creds.password || '');
+    } else {
+      setHost('');
+      setPort(2026);
+      setLabel('');
+      setUser('anonymous');
+      setPassword('');
     }
-  }, [server, initialCredentials]);
+    setTestStatus(null);
+  }, [server, initialCredentials, isOpen]);
 
   const handleTest = async () => {
     setTesting(true);
     setTestStatus(null);
     try {
-      await testFtpConnection({ host, port, user, password });
+      await testFtpConnection({ host, port: Number(port), user, password });
       setTestStatus({ success: true, msg: 'Connected successfully to FTP server!' });
     } catch (err) {
       setTestStatus({ 
@@ -45,6 +61,31 @@ export default function ConnectModal({
       });
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleSaveOnly = async () => {
+    if (!host) {
+      setTestStatus({ success: false, msg: 'Server IP is required to save credentials' });
+      return;
+    }
+    setSaving(true);
+    setTestStatus(null);
+    try {
+      const saved = await saveDevice({
+        label: label || `${host}:${port}`,
+        username: user,
+        password: password,
+        lastIp: host,
+        lastPort: Number(port),
+        bannerSignature: server?.banner ? server.banner.slice(0, 30) : ''
+      });
+      setTestStatus({ success: true, msg: 'Credentials saved to Vault successfully!' });
+      if (onDeviceSaved) onDeviceSaved(saved);
+    } catch (err) {
+      setTestStatus({ success: false, msg: 'Failed to save: ' + (err.response?.data?.error || err.message) });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -57,7 +98,7 @@ export default function ConnectModal({
     try {
       // If remember is checked, save into device vault
       if (remember) {
-        await saveDevice({
+        const saved = await saveDevice({
           label: label || `${host}:${port}`,
           username: user,
           password: password,
@@ -65,6 +106,7 @@ export default function ConnectModal({
           lastPort: Number(port),
           bannerSignature: server?.banner ? server.banner.slice(0, 30) : ''
         });
+        if (onDeviceSaved) onDeviceSaved(saved);
       }
 
       onConnectSuccess(creds);
@@ -133,7 +175,7 @@ export default function ConnectModal({
                 required
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
-                placeholder="2121"
+                placeholder="2026"
                 className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none"
               />
             </div>
@@ -208,21 +250,31 @@ export default function ConnectModal({
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 pt-3">
+          <div className="flex items-center gap-2 pt-3">
             <button
               type="button"
               onClick={handleTest}
               disabled={testing || !host}
-              className="px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-3 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors disabled:opacity-50 flex items-center gap-1.5"
             >
               {testing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Test Connection</span>
+              <span>Test</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveOnly}
+              disabled={saving || !host}
+              className="px-3 py-2.5 rounded-xl border border-indigo-500/40 bg-indigo-950/40 hover:bg-indigo-900/60 text-xs font-medium text-indigo-200 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>Save</span>
             </button>
 
             <button
               type="submit"
               disabled={connecting || !host}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-xs font-semibold text-white shadow-md shadow-indigo-600/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-xs font-semibold text-white shadow-md shadow-indigo-600/25 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
               {connecting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Open File Manager</span>
