@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import ServerCard from './components/ServerCard';
 import ConnectModal from './components/ConnectModal';
@@ -7,12 +7,17 @@ import FileExplorer from './components/FileExplorer';
 import FilePreviewModal from './components/FilePreviewModal';
 import UploadModal from './components/UploadModal';
 import NewFolderModal from './components/NewFolderModal';
+import QrCodeModal from './components/QrCodeModal';
+import LightboxModal from './components/LightboxModal';
+import AudioPlayerBar from './components/AudioPlayerBar';
+import DualPaneExplorer from './components/DualPaneExplorer';
 
 import { 
   getNetworkInfo, 
   scanNetwork, 
   getSavedDevices,
-  probeHost 
+  probeHost,
+  checkDeviceHeartbeat
 } from './api/client';
 
 import { 
@@ -23,7 +28,8 @@ import {
   PlusCircle,
   Loader2,
   CheckCircle2,
-  Wifi
+  Wifi,
+  Columns
 } from 'lucide-react';
 
 export default function App() {
@@ -32,8 +38,36 @@ export default function App() {
   const [scanResult, setScanResult] = useState(null);
   const [discoveredServers, setDiscoveredServers] = useState([]);
   const [savedDevices, setSavedDevices] = useState([]);
-  const [activeConnection, setActiveConnection] = useState(null);
   const [connectingServerKey, setConnectingServerKey] = useState(null);
+
+  // Heartbeat statuses: { "ip:port": { status: 'active' | 'sleeping' | 'offline', latencyMs } }
+  const [heartbeats, setHeartbeats] = useState({});
+
+  // Multi-Session Connections state (persisted across page reloads)
+  const [sessions, setSessions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('deltaftp_sessions');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [activeSessionId, setActiveSessionId] = useState(() => {
+    try {
+      return localStorage.getItem('deltaftp_active_session_id') || null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [dualPaneMode, setDualPaneMode] = useState(() => {
+    try {
+      return localStorage.getItem('deltaftp_dual_pane') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Modals state
   const [connectModalOpen, setConnectModalOpen] = useState(false);
@@ -41,6 +75,8 @@ export default function App() {
   const [initialCredsForConnect, setInitialCredsForConnect] = useState(null);
 
   const [savedDevicesModalOpen, setSavedDevicesModalOpen] = useState(false);
+  const [qrCodeModalOpen, setQrCodeModalOpen] = useState(false);
+
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadPath, setUploadPath] = useState('/');
   const [newFolderModalOpen, setNewFolderModalOpen] = useState(false);
@@ -49,6 +85,18 @@ export default function App() {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [previewPath, setPreviewPath] = useState('/');
+
+  // Lightbox Modal state
+  const [lightboxData, setLightboxData] = useState({
+    isOpen: false,
+    images: [],
+    index: 0,
+    path: '/'
+  });
+
+  // Sticky Background Audio Player state
+  const [audioTrack, setAudioTrack] = useState(null);
+  const [audioPlaylist, setAudioPlaylist] = useState([]);
 
   // Manual search / direct connect input
   const [manualIp, setManualIp] = useState('');
@@ -60,6 +108,35 @@ export default function App() {
   const [portsInput, setPortsInput] = useState(() => {
     return localStorage.getItem('deltaftp_ports') || '2026, 2121, 21, 2221, 8021';
   });
+
+  // Persist sessions and activeSessionId to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('deltaftp_sessions', JSON.stringify(sessions));
+    } catch (e) {
+      console.error('Failed to save sessions:', e);
+    }
+  }, [sessions]);
+
+  useEffect(() => {
+    try {
+      if (activeSessionId) {
+        localStorage.setItem('deltaftp_active_session_id', activeSessionId);
+      } else {
+        localStorage.removeItem('deltaftp_active_session_id');
+      }
+    } catch (e) {
+      console.error('Failed to save active session id:', e);
+    }
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('deltaftp_dual_pane', dualPaneMode ? 'true' : 'false');
+    } catch (e) {
+      console.error('Failed to save dual pane mode:', e);
+    }
+  }, [dualPaneMode]);
 
   const getParsedPorts = () => {
     const list = portsInput
@@ -119,6 +196,24 @@ export default function App() {
     }
   };
 
+  // Heartbeat & Sleep Detector Periodic Loop
+  useEffect(() => {
+    if (discoveredServers.length === 0) return;
+
+    const runHeartbeats = async () => {
+      try {
+        const statuses = await checkDeviceHeartbeat(discoveredServers);
+        setHeartbeats(statuses || {});
+      } catch (err) {
+        // Silently handle heartbeat polling error
+      }
+    };
+
+    runHeartbeats();
+    const interval = setInterval(runHeartbeats, 14000);
+    return () => clearInterval(interval);
+  }, [discoveredServers]);
+
   const getEnrichedServer = (server) => {
     if (!server) return server;
     const match = savedDevices.find(d => 
@@ -155,6 +250,28 @@ export default function App() {
     }
   };
 
+  // Connect & Session Management
+  const addOrSwitchSession = (creds, label, initialPath = '/') => {
+    const sessionId = `${creds.host}:${creds.port}`;
+    setSessions(prev => {
+      const existing = prev.find(s => s.id === sessionId);
+      if (existing) {
+        return prev.map(s => s.id === sessionId ? { ...s, credentials: creds, label: label || s.label } : s);
+      }
+      return [
+        ...prev,
+        {
+          id: sessionId,
+          label: label || `${creds.host}:${creds.port}`,
+          credentials: creds,
+          currentPath: initialPath
+        }
+      ];
+    });
+    setActiveSessionId(sessionId);
+    setDualPaneMode(false);
+  };
+
   const handleConnectClick = async (server, savedCreds) => {
     const creds = savedCreds || getEnrichedServer(server).savedDevice;
     if (creds) {
@@ -162,12 +279,13 @@ export default function App() {
       const key = `${server.ip}:${server.port}`;
       setConnectingServerKey(key);
       try {
-        setActiveConnection({
+        const fullCreds = {
           host: server.ip,
           port: server.port,
           user: creds.username || 'anonymous',
           password: creds.password || ''
-        });
+        };
+        addOrSwitchSession(fullCreds, creds.label || server.detectedName);
       } finally {
         setConnectingServerKey(null);
       }
@@ -188,12 +306,14 @@ export default function App() {
 
   const handleSelectSavedDevice = (device) => {
     if (device.lastIp) {
-      setActiveConnection({
+      const fullCreds = {
         host: device.lastIp,
         port: device.lastPort || 2026,
         user: device.username || 'anonymous',
         password: device.password || ''
-      });
+      };
+      addOrSwitchSession(fullCreds, device.label);
+      setSavedDevicesModalOpen(false);
     } else {
       setSelectedServerForConnect(null);
       setInitialCredsForConnect(device);
@@ -201,8 +321,32 @@ export default function App() {
     }
   };
 
+  const handleCloseSession = (sessionId) => {
+    setSessions(prev => {
+      const remaining = prev.filter(s => s.id !== sessionId);
+      if (activeSessionId === sessionId) {
+        setActiveSessionId(remaining.length > 0 ? remaining[0].id : null);
+      }
+      return remaining;
+    });
+  };
+
+  const handleUpdateSessionPath = (sessionId, newPath) => {
+    setSessions(prev => 
+      prev.map(s => s.id === sessionId ? { ...s, currentPath: newPath } : s)
+    );
+  };
+
+  // Find active session
+  const activeSession = sessions.find(s => s.id === activeSessionId) || null;
+
+  // Pairing QR URL (points to current laptop on local LAN)
+  const qrPairingUrl = networkInfo?.primary?.ip 
+    ? `http://${networkInfo.primary.ip}:${window.location.port || '5000'}`
+    : window.location.origin;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 transition-colors">
+    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 transition-colors pb-16">
       
       {/* Top Navbar */}
       <Navbar
@@ -215,18 +359,41 @@ export default function App() {
           setInitialCredsForConnect(null);
           setConnectModalOpen(true);
         }}
-        activeConnection={activeConnection}
-        onDisconnect={() => setActiveConnection(null)}
+        onOpenQrCode={() => setQrCodeModalOpen(true)}
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onSelectSession={(id) => {
+          setActiveSessionId(id);
+          setDualPaneMode(false);
+        }}
+        onCloseSession={handleCloseSession}
+        dualPaneMode={dualPaneMode}
+        onToggleDualPane={() => setDualPaneMode(prev => !prev)}
+        onGoHome={() => {
+          setActiveSessionId(null);
+          setDualPaneMode(false);
+        }}
       />
 
       {/* Main View Area */}
       <main className="flex-1">
-        {activeConnection ? (
+        {dualPaneMode && sessions.length > 0 ? (
           
-          /* Active File Explorer */
+          /* Dual-Pane Commander Mode (Direct Phone-to-Phone Transfer) */
+          <DualPaneExplorer
+            sessions={sessions}
+            onCloseDualPane={() => setDualPaneMode(false)}
+          />
+
+        ) : activeSession ? (
+          
+          /* Active Single-Server File Explorer */
           <FileExplorer
-            credentials={activeConnection}
-            onDisconnect={() => setActiveConnection(null)}
+            key={activeSession.id}
+            credentials={activeSession.credentials}
+            initialPath={activeSession.currentPath || '/'}
+            onPathChange={(newPath) => handleUpdateSessionPath(activeSession.id, newPath)}
+            onDisconnect={() => handleCloseSession(activeSession.id)}
             onPreviewFile={(file, path) => {
               setPreviewFile(file);
               setPreviewPath(path);
@@ -239,6 +406,18 @@ export default function App() {
             onOpenNewFolder={(path) => {
               setNewFolderPath(path);
               setNewFolderModalOpen(true);
+            }}
+            onPlayAudio={(track, playlist) => {
+              setAudioTrack(track);
+              setAudioPlaylist(playlist);
+            }}
+            onOpenGalleryLightbox={(images, index, path) => {
+              setLightboxData({
+                isOpen: true,
+                images,
+                index,
+                path
+              });
             }}
           />
 
@@ -272,7 +451,7 @@ export default function App() {
                   Cross-Device LAN FTP Hub
                 </h1>
                 <p className="text-sm text-slate-600 leading-relaxed mb-6 font-normal">
-                  Automatically detects your 3 phones and 2 laptops on the Wi-Fi network even when DHCP changes their IP address. 1-click connect, browse, stream videos, view photos, and share files.
+                  Automatically detects your 3 phones and 2 laptops on the Wi-Fi network even when DHCP changes their IP address. 1-click connect, browse, stream videos, view photos, dual-pane transfer, and share files.
                 </p>
 
                 {/* Subnet quick info & Scan button */}
@@ -311,6 +490,16 @@ export default function App() {
                       title="Edit ports to scan separated by commas"
                     />
                   </div>
+
+                  {sessions.length > 0 && (
+                    <button
+                      onClick={() => setDualPaneMode(true)}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold shadow-2xs transition-all"
+                    >
+                      <Columns className="w-3.5 h-3.5" />
+                      <span>Open Dual-Pane ({sessions.length})</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -433,6 +622,7 @@ export default function App() {
                       <ServerCard
                         key={idx}
                         server={enriched}
+                        heartbeat={heartbeats[key]}
                         isConnecting={connectingServerKey === key}
                         onConnect={handleConnectClick}
                         onConfigure={handleConfigureClick}
@@ -448,6 +638,16 @@ export default function App() {
         )}
       </main>
 
+      {/* Sticky Bottom Audio Player Bar */}
+      {audioTrack && (
+        <AudioPlayerBar
+          track={audioTrack}
+          playlist={audioPlaylist}
+          onTrackChange={(newTrack) => setAudioTrack(newTrack)}
+          onClose={() => setAudioTrack(null)}
+        />
+      )}
+
       {/* Modals */}
       <ConnectModal
         isOpen={connectModalOpen}
@@ -456,7 +656,7 @@ export default function App() {
         initialCredentials={initialCredsForConnect}
         onDeviceSaved={refreshSavedDevices}
         onConnectSuccess={(creds) => {
-          setActiveConnection(creds);
+          addOrSwitchSession(creds, selectedServerForConnect?.detectedName);
           refreshSavedDevices();
         }}
       />
@@ -469,21 +669,36 @@ export default function App() {
         onSelectDevice={handleSelectSavedDevice}
       />
 
+      <QrCodeModal
+        isOpen={qrCodeModalOpen}
+        onClose={() => setQrCodeModalOpen(false)}
+        url={qrPairingUrl}
+      />
+
       <FilePreviewModal
         isOpen={previewModalOpen}
         onClose={() => setPreviewModalOpen(false)}
         file={previewFile}
         currentPath={previewPath}
-        credentials={activeConnection}
+        credentials={activeSession?.credentials}
+      />
+
+      <LightboxModal
+        isOpen={lightboxData.isOpen}
+        onClose={() => setLightboxData(prev => ({ ...prev, isOpen: false }))}
+        images={lightboxData.images}
+        initialIndex={lightboxData.index}
+        currentPath={lightboxData.path}
+        credentials={activeSession?.credentials}
       />
 
       <UploadModal
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
         currentPath={uploadPath}
-        credentials={activeConnection}
+        credentials={activeSession?.credentials}
         onUploadSuccess={() => {
-          // File explorer re-renders on upload
+          // File explorer reloads automatically
         }}
       />
 
@@ -491,7 +706,7 @@ export default function App() {
         isOpen={newFolderModalOpen}
         onClose={() => setNewFolderModalOpen(false)}
         currentPath={newFolderPath}
-        credentials={activeConnection}
+        credentials={activeSession?.credentials}
         onSuccess={() => {
           // Folder created
         }}

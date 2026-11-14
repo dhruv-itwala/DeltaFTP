@@ -2,6 +2,9 @@ const ftp = require('basic-ftp');
 const mime = require('mime-types');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const archiver = require('archiver');
+const { Readable, PassThrough } = require('stream');
 
 /**
  * Creates and configures a basic-ftp Client instance with reasonable timeouts.
@@ -164,6 +167,137 @@ async function uploadFile(credentials, remoteDirPath, localFilePath, targetFileN
 }
 
 /**
+ * Save text/code content directly to a remote FTP file using a Readable stream.
+ */
+async function saveTextFile(credentials, remoteFilePath, content) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    const stream = Readable.from([Buffer.from(content, 'utf-8')]);
+    await client.uploadFrom(stream, remoteFilePath);
+    client.close();
+    return { success: true, path: remoteFilePath };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+/**
+ * Download multiple files or directories as a ZIP archive on-the-fly.
+ */
+async function downloadAsZip(credentials, remotePaths, res, zipName = 'download.zip') {
+  const client = createFtpClient();
+  const tempDir = path.join(os.tmpdir(), `deltaftp-zip-${Date.now()}`);
+
+  try {
+    await connectClient(client, credentials);
+    fs.mkdirSync(tempDir, { recursive: true });
+
+    // Download requested items into tempDir
+    for (const rPath of remotePaths) {
+      const baseName = path.basename(rPath);
+      const targetLocal = path.join(tempDir, baseName);
+      
+      try {
+        // Try downloading as directory first
+        await client.downloadToDir(targetLocal, rPath);
+      } catch (dirErr) {
+        // If not directory, download as single file
+        await client.downloadTo(targetLocal, rPath);
+      }
+    }
+    client.close();
+
+    // Stream zip to response
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(zipName)}"`);
+
+    const archive = archiver('zip', { zlib: { level: 5 } });
+    archive.pipe(res);
+    archive.directory(tempDir, false);
+
+    archive.on('end', () => {
+      // Cleanup tempDir after response completes
+      try {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      } catch (e) {
+        // ignore cleanup error
+      }
+    });
+
+    await archive.finalize();
+  } catch (err) {
+    client.close();
+    try {
+      if (fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true });
+    } catch (e) {}
+    if (!res.headersSent) {
+      res.status(500).json({ error: `Zip creation failed: ${err.message}` });
+    }
+  }
+}
+
+/**
+ * Direct Phone-to-Phone streaming file transfer.
+ * Streams data from Source FTP -> Destination FTP without touching host disk!
+ */
+async function directTransfer(srcCredentials, srcPath, destCredentials, destPath, onProgress) {
+  const srcClient = createFtpClient();
+  const destClient = createFtpClient();
+
+  try {
+    await Promise.all([
+      connectClient(srcClient, srcCredentials),
+      connectClient(destClient, destCredentials)
+    ]);
+
+    const fileName = path.basename(srcPath);
+    const destinationFile = destPath.endsWith('/') 
+      ? path.posix.join(destPath, fileName) 
+      : destPath;
+
+    // Get file size from source for progress
+    let fileSize = 0;
+    try {
+      fileSize = await srcClient.size(srcPath);
+    } catch (e) {
+      // some mobile FTP servers don't support SIZE, fallback to 0
+    }
+
+    const pipeStream = new PassThrough();
+
+    if (onProgress) {
+      destClient.trackProgress((info) => {
+        const transferred = info.bytes;
+        const percent = fileSize > 0 ? Math.min(100, Math.round((transferred / fileSize) * 100)) : 0;
+        onProgress({
+          transferred,
+          total: fileSize,
+          percent
+        });
+      });
+    }
+
+    // Run download from source into pipe, and upload from pipe to destination concurrently
+    await Promise.all([
+      srcClient.downloadTo(pipeStream, srcPath),
+      destClient.uploadFrom(pipeStream, destinationFile)
+    ]);
+
+    destClient.trackProgress();
+    srcClient.close();
+    destClient.close();
+
+    return { success: true, destination: destinationFile };
+  } catch (err) {
+    srcClient.close();
+    destClient.close();
+    throw err;
+  }
+}
+
+/**
  * Create a new remote directory.
  */
 async function createDirectory(credentials, remoteDirPath) {
@@ -215,30 +349,14 @@ async function renameItem(credentials, oldPath, newPath) {
   }
 }
 
-/**
- * Save text/code content directly to a remote FTP file using a Readable stream.
- */
-async function saveTextFile(credentials, remoteFilePath, content) {
-  const client = createFtpClient();
-  try {
-    await connectClient(client, credentials);
-    const { Readable } = require('stream');
-    const stream = Readable.from([Buffer.from(content, 'utf-8')]);
-    await client.uploadFrom(stream, remoteFilePath);
-    client.close();
-    return { success: true, path: remoteFilePath };
-  } catch (err) {
-    client.close();
-    throw err;
-  }
-}
-
 module.exports = {
   testConnection,
   listDirectory,
   streamFile,
   uploadFile,
   saveTextFile,
+  downloadAsZip,
+  directTransfer,
   createDirectory,
   deleteItem,
   renameItem

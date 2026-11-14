@@ -340,6 +340,112 @@ app.post('/api/ftp/delete', async (req, res) => {
   }
 });
 
+// Download multiple items or directories as a ZIP
+app.post('/api/ftp/download-zip', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const { paths, zipName } = req.body;
+    if (!paths || !Array.isArray(paths) || paths.length === 0) {
+      return res.status(400).json({ error: 'Array of remote paths required' });
+    }
+    await ftpManager.downloadAsZip(credentials, paths, res, zipName || 'DeltaFTP_Archive.zip');
+  } catch (err) {
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+// Direct Phone-to-Phone File Transfer
+app.post('/api/ftp/transfer-direct', async (req, res) => {
+  try {
+    const { srcCredentials, srcPath, destCredentials, destPath, transferId } = req.body;
+    if (!srcCredentials || !srcPath || !destCredentials || !destPath) {
+      return res.status(400).json({ error: 'Source and Destination credentials and paths required' });
+    }
+
+    const startTime = Date.now();
+    if (transferId) {
+      activeUploads.set(transferId, {
+        status: 'transferring',
+        transferred: 0,
+        total: 0,
+        percent: 0,
+        speed: 0,
+        startTime
+      });
+    }
+
+    const result = await ftpManager.directTransfer(
+      srcCredentials,
+      srcPath,
+      destCredentials,
+      destPath,
+      (info) => {
+        if (transferId) {
+          const elapsedSec = (Date.now() - startTime) / 1000;
+          const speed = elapsedSec > 0 ? Math.round(info.transferred / elapsedSec) : 0;
+          activeUploads.set(transferId, {
+            status: 'transferring',
+            transferred: info.transferred,
+            total: info.total,
+            percent: info.percent,
+            speed,
+            startTime
+          });
+        }
+      }
+    );
+
+    if (transferId) {
+      activeUploads.set(transferId, {
+        status: 'completed',
+        percent: 100,
+        speed: 0
+      });
+      setTimeout(() => activeUploads.delete(transferId), 15000);
+    }
+
+    res.json(result);
+  } catch (err) {
+    if (req.body.transferId) {
+      activeUploads.set(req.body.transferId, { status: 'error', error: err.message });
+      setTimeout(() => activeUploads.delete(req.body.transferId), 15000);
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Live Heartbeat check for discovered devices
+app.post('/api/heartbeat', async (req, res) => {
+  try {
+    const { devices } = req.body;
+    if (!devices || !Array.isArray(devices)) {
+      return res.json({ statuses: {} });
+    }
+
+    const results = {};
+    const probes = devices.map(async (dev) => {
+      const key = `${dev.ip}:${dev.port}`;
+      try {
+        const probed = await probeFtpPort(dev.ip, Number(dev.port), 1200);
+        if (probed) {
+          results[key] = { status: 'active', latencyMs: probed.latencyMs };
+        } else {
+          results[key] = { status: 'sleeping' };
+        }
+      } catch (e) {
+        results[key] = { status: 'offline' };
+      }
+    });
+
+    await Promise.all(probes);
+    res.json({ statuses: results });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Rename Item
 app.post('/api/ftp/rename', async (req, res) => {
   try {

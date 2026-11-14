@@ -20,24 +20,44 @@ import {
   ArrowLeft,
   Eye,
   Loader2,
-  HardDrive
+  HardDrive,
+  CheckSquare,
+  Square,
+  Package,
+  Images,
+  Play
 } from 'lucide-react';
-import { listFtpDirectory, deleteFtpItem, getDownloadUrl } from '../api/client';
+import { listFtpDirectory, deleteFtpItem, getDownloadUrl, downloadZipArchive } from '../api/client';
 
 export default function FileExplorer({ 
   credentials, 
+  initialPath = '/',
+  onPathChange,
   onDisconnect, 
   onPreviewFile, 
   onOpenUpload, 
-  onOpenNewFolder 
+  onOpenNewFolder,
+  onPlayAudio,
+  onOpenGalleryLightbox
 }) {
-  const [currentPath, setCurrentPath] = useState('/');
+  const [currentPath, setCurrentPath] = useState(initialPath);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deletingPath, setDeletingPath] = useState(null);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('list'); // 'list' or 'grid'
+  const [viewMode, setViewMode] = useState(() => {
+    return localStorage.getItem('deltaftp_viewmode') || 'list';
+  }); // 'list', 'grid', 'gallery'
+  
+  // Batch selection state
+  const [selectedItems, setSelectedItems] = useState([]);
+  const [isZipping, setIsZipping] = useState(false);
+
+  const setAndSaveViewMode = (mode) => {
+    setViewMode(mode);
+    localStorage.setItem('deltaftp_viewmode', mode);
+  };
 
   const loadDirectory = async (targetPath = currentPath) => {
     setLoading(true);
@@ -45,7 +65,10 @@ export default function FileExplorer({
     try {
       const data = await listFtpDirectory(credentials, targetPath);
       setItems(data.items || []);
-      setCurrentPath(data.path || targetPath);
+      const newPath = data.path || targetPath;
+      setCurrentPath(newPath);
+      setSelectedItems([]);
+      if (onPathChange) onPathChange(newPath);
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Failed to list directory');
     } finally {
@@ -54,8 +77,8 @@ export default function FileExplorer({
   };
 
   useEffect(() => {
-    loadDirectory('/');
-  }, [credentials]);
+    loadDirectory(initialPath || '/');
+  }, [credentials.host, credentials.port]);
 
   const handleNavigate = (dirName) => {
     if (loading) return;
@@ -101,6 +124,60 @@ export default function FileExplorer({
     }
   };
 
+  // Toggle selection for batch operations
+  const toggleSelect = (item, e) => {
+    if (e) e.stopPropagation();
+    if (selectedItems.some(i => i.name === item.name)) {
+      setSelectedItems(selectedItems.filter(i => i.name !== item.name));
+    } else {
+      setSelectedItems([...selectedItems, item]);
+    }
+  };
+
+  const handleSelectAll = () => {
+    if (selectedItems.length === filteredItems.length) {
+      setSelectedItems([]);
+    } else {
+      setSelectedItems([...filteredItems]);
+    }
+  };
+
+  // Batch Download as ZIP
+  const handleBatchDownloadZip = async () => {
+    if (selectedItems.length === 0 || isZipping) return;
+    setIsZipping(true);
+    try {
+      const paths = selectedItems.map(item => 
+        currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`
+      );
+      const folderName = currentPath === '/' ? 'Root' : currentPath.split('/').pop();
+      await downloadZipArchive(credentials, paths, `${folderName}_selection.zip`);
+    } catch (err) {
+      alert('Zip download failed: ' + err.message);
+    } finally {
+      setIsZipping(false);
+    }
+  };
+
+  // Batch Delete
+  const handleBatchDelete = async () => {
+    if (selectedItems.length === 0) return;
+    if (confirm(`Are you sure you want to delete ${selectedItems.length} selected items?`)) {
+      setLoading(true);
+      try {
+        for (const item of selectedItems) {
+          const itemPath = currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`;
+          await deleteFtpItem(credentials, itemPath, item.isDirectory);
+        }
+        await loadDirectory(currentPath);
+      } catch (err) {
+        alert('Batch delete failed: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   const formatSize = (bytes) => {
     if (!bytes && bytes !== 0) return '-';
     if (bytes === 0) return '0 B';
@@ -126,7 +203,7 @@ export default function FileExplorer({
     if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
       return <Archive className="w-5 h-5 text-amber-600 shrink-0" />;
     }
-    if (['txt', 'pdf', 'doc', 'docx', 'json', 'md'].includes(ext)) {
+    if (['txt', 'pdf', 'doc', 'docx', 'json', 'md', 'html', 'js', 'py'].includes(ext)) {
       return <FileText className="w-5 h-5 text-blue-600 shrink-0" />;
     }
     return <File className="w-5 h-5 text-slate-500 shrink-0" />;
@@ -135,6 +212,46 @@ export default function FileExplorer({
   const filteredItems = items.filter(item => 
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const imageItems = filteredItems.filter(i => {
+    const ext = (i.extension || '').toLowerCase();
+    return !i.isDirectory && ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext);
+  });
+
+  const audioItems = filteredItems.filter(i => {
+    const ext = (i.extension || '').toLowerCase();
+    return !i.isDirectory && ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'].includes(ext);
+  });
+
+  const handleItemClick = (item) => {
+    if (item.isDirectory) {
+      handleNavigate(item.name);
+    } else {
+      const ext = (item.extension || '').toLowerCase();
+      // If audio, trigger sticky music player
+      if (['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'].includes(ext)) {
+        const itemFullPath = currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`;
+        if (onPlayAudio) {
+          onPlayAudio(
+            { ...item, path: itemFullPath, credentials },
+            audioItems.map(a => ({ ...a, path: currentPath === '/' ? `/${a.name}` : `${currentPath}/${a.name}`, credentials }))
+          );
+        } else {
+          onPreviewFile(item, currentPath);
+        }
+      } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext) && viewMode === 'gallery') {
+        // In gallery view, open lightbox
+        const idx = imageItems.findIndex(img => img.name === item.name);
+        if (onOpenGalleryLightbox) {
+          onOpenGalleryLightbox(imageItems, idx >= 0 ? idx : 0, currentPath);
+        } else {
+          onPreviewFile(item, currentPath);
+        }
+      } else {
+        onPreviewFile(item, currentPath);
+      }
+    }
+  };
 
   const pathParts = currentPath.split('/').filter(Boolean);
 
@@ -167,7 +284,7 @@ export default function FileExplorer({
           <button
             onClick={() => onOpenNewFolder(currentPath)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200/90 shadow-2xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200/90 shadow-2xs transition-all disabled:opacity-50"
           >
             <FolderPlus className="w-4 h-4 text-amber-500" />
             <span>New Folder</span>
@@ -176,7 +293,7 @@ export default function FileExplorer({
           <button
             onClick={() => onOpenUpload(currentPath)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50"
           >
             <Upload className="w-4 h-4" />
             <span>Upload Files</span>
@@ -185,7 +302,7 @@ export default function FileExplorer({
           <button
             onClick={() => loadDirectory(currentPath)}
             disabled={loading}
-            className="p-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 shadow-2xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 shadow-2xs transition-colors disabled:opacity-50"
             title="Refresh Directory"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600' : ''}`} />
@@ -200,7 +317,7 @@ export default function FileExplorer({
         </div>
       </div>
 
-      {/* Navigation Breadcrumb & Search Controls */}
+      {/* Navigation Breadcrumb, View Mode Toggle & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-100/80 border border-slate-200 rounded-xl px-4 py-2">
         
         {/* Breadcrumb path */}
@@ -235,7 +352,7 @@ export default function FileExplorer({
 
         {/* Search & Layout toggle */}
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-60">
+          <div className="relative flex-1 sm:w-56">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -248,25 +365,70 @@ export default function FileExplorer({
 
           <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
             <button
-              onClick={() => setViewMode('list')}
+              onClick={() => setAndSaveViewMode('list')}
               className={`p-1.5 rounded ${viewMode === 'list' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
               title="List View"
             >
               <List className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setViewMode('grid')}
+              onClick={() => setAndSaveViewMode('grid')}
               className={`p-1.5 rounded ${viewMode === 'grid' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
               title="Grid View"
             >
               <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setAndSaveViewMode('gallery')}
+              className={`p-1.5 rounded ${viewMode === 'gallery' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-400 hover:text-slate-700'}`}
+              title="Photo Gallery View"
+            >
+              <Images className="w-4 h-4" />
             </button>
           </div>
         </div>
 
       </div>
 
-      {/* Main File View Content */}
+      {/* Batch Operations Bar (Floats when items are checked) */}
+      {selectedItems.length > 0 && (
+        <div className="flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 text-xs animate-in slide-in-from-top-2 duration-150 shadow-xs">
+          <div className="flex items-center gap-2">
+            <CheckSquare className="w-4 h-4 text-indigo-600" />
+            <span className="font-bold text-indigo-950">
+              {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} selected
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleBatchDownloadZip}
+              disabled={isZipping}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors disabled:opacity-50"
+            >
+              {isZipping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Package className="w-3.5 h-3.5" />}
+              <span>{isZipping ? 'Zipping...' : 'Download as ZIP'}</span>
+            </button>
+
+            <button
+              onClick={handleBatchDelete}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedItems([])}
+              className="text-slate-500 hover:text-slate-800 px-2 py-1 font-medium"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs min-h-[450px] flex flex-col">
         
         {loading ? (
@@ -298,17 +460,78 @@ export default function FileExplorer({
               Upload files from your device or create a new folder using the buttons above.
             </p>
           </div>
+        ) : viewMode === 'gallery' ? (
+
+          /* Gallery Mode with Live Image Thumbnails */
+          <div className="p-5 flex-1 flex flex-col">
+            {imageItems.length === 0 ? (
+              <div className="text-center py-16 text-slate-400">
+                <Images className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm font-semibold text-slate-700">No photos found in this folder</p>
+                <p className="text-xs text-slate-400 mt-1">Navigate to DCIM or Camera to view photo gallery</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {imageItems.map((img, idx) => {
+                  const imgFullPath = currentPath === '/' ? `/${img.name}` : `${currentPath}/${img.name}`;
+                  const previewUrl = getPreviewUrl(credentials, imgFullPath);
+                  const isChecked = selectedItems.some(i => i.name === img.name);
+
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => handleItemClick(img)}
+                      className={`group relative rounded-2xl overflow-hidden border border-slate-200 hover:border-indigo-400 cursor-pointer shadow-2xs hover:shadow-md transition-all duration-200 aspect-square bg-slate-100 flex flex-col justify-end ${
+                        isChecked ? 'ring-2 ring-indigo-600' : ''
+                      }`}
+                    >
+                      <img
+                        src={previewUrl}
+                        alt={img.name}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      
+                      {/* Gradient Overlay & Name */}
+                      <div className="relative z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 text-white text-xs">
+                        <p className="font-semibold truncate">{img.name}</p>
+                        <p className="text-[10px] text-white/70 font-mono">{formatSize(img.size)}</p>
+                      </div>
+
+                      {/* Checkbox */}
+                      <div 
+                        onClick={(e) => toggleSelect(img, e)}
+                        className="absolute top-2 left-2 z-20 p-1 rounded-md bg-black/40 hover:bg-black/70 text-white"
+                      >
+                        {isChecked ? <CheckSquare className="w-4 h-4 text-indigo-400" /> : <Square className="w-4 h-4" />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
         ) : viewMode === 'list' ? (
           
-          /* Table List View */
+          /* Table List View with Checkboxes */
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                 <tr>
-                  <th className="px-5 py-3">Name</th>
-                  <th className="px-5 py-3 hidden sm:table-cell">Size</th>
-                  <th className="px-5 py-3 hidden md:table-cell">Type</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 w-10">
+                    <button onClick={handleSelectAll} className="text-slate-400 hover:text-slate-700">
+                      {selectedItems.length > 0 && selectedItems.length === filteredItems.length ? (
+                        <CheckSquare className="w-4 h-4 text-indigo-600" />
+                      ) : (
+                        <Square className="w-4 h-4" />
+                      )}
+                    </button>
+                  </th>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3 hidden sm:table-cell">Size</th>
+                  <th className="px-4 py-3 hidden md:table-cell">Type</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -317,7 +540,8 @@ export default function FileExplorer({
                     onClick={handleGoUp}
                     className="hover:bg-slate-50 cursor-pointer text-slate-700 font-semibold transition-colors"
                   >
-                    <td colSpan={4} className="px-5 py-2.5 flex items-center gap-2">
+                    <td className="px-4 py-2.5"></td>
+                    <td colSpan={4} className="px-4 py-2.5 flex items-center gap-2">
                       <ArrowLeft className="w-4 h-4 text-slate-400" />
                       <span>.. (Back to parent directory)</span>
                     </td>
@@ -327,14 +551,24 @@ export default function FileExplorer({
                   const fullItemPath = currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`;
                   const downloadUrl = getDownloadUrl(credentials, fullItemPath);
                   const isItemDeleting = deletingPath === fullItemPath;
+                  const isChecked = selectedItems.some(i => i.name === item.name);
                   
                   return (
                     <tr 
                       key={idx}
-                      onClick={() => item.isDirectory ? handleNavigate(item.name) : onPreviewFile(item, currentPath)}
-                      className={`hover:bg-indigo-50/30 cursor-pointer group transition-colors ${isItemDeleting ? 'opacity-40 pointer-events-none' : ''}`}
+                      onClick={() => handleItemClick(item)}
+                      className={`hover:bg-indigo-50/30 cursor-pointer group transition-colors ${
+                        isChecked ? 'bg-indigo-50/60 font-semibold' : ''
+                      } ${isItemDeleting ? 'opacity-40 pointer-events-none' : ''}`}
                     >
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3" onClick={(e) => toggleSelect(item, e)}>
+                        {isChecked ? (
+                          <CheckSquare className="w-4 h-4 text-indigo-600" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-300 group-hover:text-slate-500" />
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {getFileIcon(item)}
                           <span className="font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors truncate max-w-xs sm:max-w-md">
@@ -342,20 +576,20 @@ export default function FileExplorer({
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-3 text-slate-500 font-mono hidden sm:table-cell">
+                      <td className="px-4 py-3 text-slate-500 font-mono hidden sm:table-cell">
                         {item.isDirectory ? '-' : formatSize(item.size)}
                       </td>
-                      <td className="px-5 py-3 text-slate-500 hidden md:table-cell uppercase text-[10px] font-medium">
+                      <td className="px-4 py-3 text-slate-500 hidden md:table-cell uppercase text-[10px] font-medium">
                         {item.isDirectory ? 'Folder' : (item.extension || 'File')}
                       </td>
-                      <td className="px-5 py-3 text-right">
+                      <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                           {!item.isDirectory && (
                             <>
                               <button
-                                onClick={() => onPreviewFile(item, currentPath)}
+                                onClick={() => handleItemClick(item)}
                                 className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors"
-                                title="Preview / Open"
+                                title="Open / Play"
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -388,7 +622,7 @@ export default function FileExplorer({
 
         ) : (
 
-          /* Grid View */
+          /* Grid View with Checkboxes */
           <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
             {currentPath !== '/' && (
               <div
@@ -403,14 +637,25 @@ export default function FileExplorer({
               const fullItemPath = currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`;
               const downloadUrl = getDownloadUrl(credentials, fullItemPath);
               const isItemDeleting = deletingPath === fullItemPath;
+              const isChecked = selectedItems.some(i => i.name === item.name);
 
               return (
                 <div
                   key={idx}
-                  onClick={() => item.isDirectory ? handleNavigate(item.name) : onPreviewFile(item, currentPath)}
-                  className={`flex flex-col items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-indigo-50/40 border border-slate-200/90 hover:border-indigo-300 cursor-pointer text-center group transition-all relative shadow-2xs ${isItemDeleting ? 'opacity-40 pointer-events-none' : ''}`}
+                  onClick={() => handleItemClick(item)}
+                  className={`flex flex-col items-center justify-between p-4 rounded-xl border cursor-pointer text-center group transition-all relative shadow-2xs ${
+                    isChecked ? 'bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-500' : 'bg-slate-50 hover:bg-indigo-50/40 border-slate-200/90 hover:border-indigo-300'
+                  } ${isItemDeleting ? 'opacity-40 pointer-events-none' : ''}`}
                 >
-                  <div className="w-12 h-12 flex items-center justify-center mb-2">
+                  {/* Select Checkbox */}
+                  <div
+                    onClick={(e) => toggleSelect(item, e)}
+                    className="absolute top-2 left-2 p-1 text-slate-400 hover:text-indigo-600"
+                  >
+                    {isChecked ? <CheckSquare className="w-4 h-4 text-indigo-600" /> : <Square className="w-4 h-4 opacity-40 group-hover:opacity-100" />}
+                  </div>
+
+                  <div className="w-12 h-12 flex items-center justify-center mb-2 mt-1">
                     {getFileIcon(item)}
                   </div>
                   <span className="text-xs font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors truncate w-full mb-1" title={item.name}>

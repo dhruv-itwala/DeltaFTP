@@ -98,6 +98,41 @@ export const saveFtpTextFile = async (credentials, remotePath, content) => {
   return data;
 };
 
+export const downloadZipArchive = async (credentials, paths, zipName = 'DeltaFTP_Archive.zip') => {
+  const response = await api.post('/ftp/download-zip', {
+    ...credentials,
+    paths,
+    zipName
+  }, {
+    responseType: 'blob'
+  });
+
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', zipName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
+export const transferDirectBetweenServers = async (srcCredentials, srcPath, destCredentials, destPath, transferId) => {
+  const { data } = await api.post('/ftp/transfer-direct', {
+    srcCredentials,
+    srcPath,
+    destCredentials,
+    destPath,
+    transferId
+  });
+  return data;
+};
+
+export const checkDeviceHeartbeat = async (devices) => {
+  const { data } = await api.post('/heartbeat', { devices });
+  return data.statuses;
+};
+
 export const createFtpDir = async (credentials, remotePath) => {
   const { data } = await api.post('/ftp/mkdir', { ...credentials, path: remotePath });
   return data;

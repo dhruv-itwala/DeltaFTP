@@ -7,10 +7,12 @@ import {
   ArrowRight,
   ShieldCheck,
   Settings2,
-  Loader2
+  Loader2,
+  Moon,
+  Activity
 } from 'lucide-react';
 
-export default function ServerCard({ server, onConnect, onConfigure, isConnecting }) {
+export default function ServerCard({ server, onConnect, onConfigure, isConnecting, heartbeat }) {
   const isMobile = server.port === 2026 ||
                    server.port === 2121 || 
                    server.port === 2221 || 
@@ -21,8 +23,15 @@ export default function ServerCard({ server, onConnect, onConfigure, isConnectin
   const displayName = server.savedDevice?.label || server.detectedName || 'FTP Server';
   const hasSaved = server.hasSavedCredential && server.savedDevice;
 
+  // Heartbeat status calculation
+  const isSleeping = heartbeat?.status === 'sleeping';
+  const isHeartbeatActive = heartbeat?.status === 'active';
+  const latency = heartbeat?.latencyMs || server.latencyMs;
+
   return (
-    <div className="group relative bg-white hover:bg-slate-50/50 border border-slate-200/80 hover:border-indigo-300 rounded-2xl p-5 transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between">
+    <div className={`group relative bg-white hover:bg-slate-50/50 border rounded-2xl p-5 transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between ${
+      isSleeping ? 'border-amber-200/90 bg-amber-50/10' : 'border-slate-200/80 hover:border-indigo-300'
+    }`}>
       
       {/* Top Header */}
       <div>
@@ -43,10 +52,18 @@ export default function ServerCard({ server, onConnect, onConfigure, isConnectin
                 <span className="font-mono text-xs font-medium text-slate-600">
                   {server.ip}:{server.port}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
-                  <Zap className="w-3 h-3 text-emerald-500" />
-                  {server.latencyMs}ms
-                </span>
+
+                {isSleeping ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-medium" title="Device unresponsive - likely phone screen off or background sleep">
+                    <Moon className="w-3 h-3 text-amber-500 animate-pulse" />
+                    Sleep Mode
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+                    <Zap className="w-3 h-3 text-emerald-500" />
+                    {latency}ms
+                  </span>
+                )}
               </div>
             </div>
           </div>
