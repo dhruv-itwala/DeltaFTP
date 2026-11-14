@@ -1,0 +1,22 @@
+{
+  "name": "deltaftp",
+  "version": "1.0.0",
+  "description": "Cross-platform MERN Local Area Network FTP Scanner & File Manager Hub",
+  "main": "server/src/index.js",
+  "scripts": {
+    "start": "node server/src/index.js",
+    "server": "node --watch server/src/index.js",
+    "client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "install:all": "npm --prefix server install && npm --prefix client install"
+  },
+  "keywords": [
+    "ftp",
+    "lan-scanner",
+    "mern",
+    "file-manager",
+    "cross-platform"
+  ],
+  "author": "DeltaFTP",
+  "license": "MIT"
+}

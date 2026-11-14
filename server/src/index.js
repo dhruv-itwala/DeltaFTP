@@ -1,0 +1,302 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const multer = require('multer');
+
+const { getActiveInterfaces, getPrimaryInterface } = require('./utils/networkUtils');
+const { scanSubnet, probeFtpPort, DEFAULT_FTP_PORTS } = require('./scanner');
+const {
+  getAllDevices,
+  upsertDevice,
+  deleteDevice,
+  findMatchingSavedDevice
+} = require('./storage');
+const ftpManager = require('./ftpManager');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Setup multer for temporary uploads
+const uploadDir = path.join(os.tmpdir(), 'deltaftp-uploads');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+const upload = multer({ dest: uploadDir });
+
+app.use(cors());
+app.use(express.json());
+
+// ==========================================
+// 1. Network & Subnet Discovery Routes
+// ==========================================
+
+// Get current network interfaces
+app.get('/api/network', (req, res) => {
+  try {
+    const interfaces = getActiveInterfaces();
+    const primary = getPrimaryInterface();
+    res.json({
+      interfaces,
+      primary,
+      defaultPorts: DEFAULT_FTP_PORTS
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Scan subnet for FTP servers
+app.post('/api/scan', async (req, res) => {
+  try {
+    const { subnetPrefix, ports, timeoutMs, concurrency } = req.body;
+    const result = await scanSubnet({
+      subnetPrefix,
+      ports,
+      timeoutMs,
+      concurrency
+    });
+
+    // Cross-reference found servers with saved device credentials
+    const enrichedServers = result.servers.map(server => {
+      const match = findMatchingSavedDevice(server);
+      return {
+        ...server,
+        hasSavedCredential: !!match,
+        savedDevice: match || null
+      };
+    });
+
+    res.json({
+      ...result,
+      servers: enrichedServers
+    });
+  } catch (err) {
+    console.error('Scan error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Probe a single specific IP & Port
+app.post('/api/probe', async (req, res) => {
+  try {
+    const { ip, port, timeoutMs } = req.body;
+    if (!ip || !port) {
+      return res.status(400).json({ error: 'IP and Port are required' });
+    }
+
+    const result = await probeFtpPort(ip, Number(port), timeoutMs || 1000);
+    if (!result) {
+      return res.json({ found: false, message: 'No FTP service detected at this host/port' });
+    }
+
+    const match = findMatchingSavedDevice(result);
+    res.json({
+      found: true,
+      server: {
+        ...result,
+        hasSavedCredential: !!match,
+        savedDevice: match || null
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// 2. Saved Device & Credential Routes
+// ==========================================
+
+app.get('/api/devices', (req, res) => {
+  try {
+    const devices = getAllDevices();
+    res.json({ devices });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/devices', (req, res) => {
+  try {
+    const device = upsertDevice(req.body);
+    res.json({ success: true, device });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/devices/:id', (req, res) => {
+  try {
+    const result = deleteDevice(req.params.id);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// 3. FTP Operations Gateway
+// ==========================================
+
+// Helper to extract credentials from query or body
+function parseCredentials(req) {
+  const src = req.method === 'GET' ? req.query : req.body;
+  return {
+    host: src.host,
+    port: Number(src.port) || 21,
+    user: src.user || 'anonymous',
+    password: src.password || '',
+    secure: src.secure === 'true' || src.secure === true
+  };
+}
+
+// Test FTP Connection
+app.post('/api/ftp/test', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const result = await ftpManager.testConnection(credentials);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// List Directory
+app.post('/api/ftp/list', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const remotePath = req.body.path || '/';
+    const result = await ftpManager.listDirectory(credentials, remotePath);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// File Preview Stream (inline image, audio, video, text)
+app.get('/api/ftp/preview', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const filePath = req.query.path;
+    if (!filePath) {
+      return res.status(400).json({ error: 'File path required' });
+    }
+    await ftpManager.streamFile(credentials, filePath, res, true);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+// File Download Stream (attachment)
+app.get('/api/ftp/download', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const filePath = req.query.path;
+    if (!filePath) {
+      return res.status(400).json({ error: 'File path required' });
+    }
+    await ftpManager.streamFile(credentials, filePath, res, false);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+});
+
+// File Upload
+app.post('/api/ftp/upload', upload.single('file'), async (req, res) => {
+  let tempFilePath = null;
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+    tempFilePath = req.file.path;
+    const credentials = parseCredentials(req);
+    const remoteDirPath = req.body.targetPath || '/';
+    const targetFileName = req.body.fileName || req.file.originalname;
+
+    const result = await ftpManager.uploadFile(
+      credentials,
+      remoteDirPath,
+      tempFilePath,
+      targetFileName
+    );
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  } finally {
+    if (tempFilePath && fs.existsSync(tempFilePath)) {
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch (e) {
+        // cleanup ignore
+      }
+    }
+  }
+});
+
+// Create Directory
+app.post('/api/ftp/mkdir', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const remotePath = req.body.path;
+    if (!remotePath) return res.status(400).json({ error: 'Path required' });
+    const result = await ftpManager.createDirectory(credentials, remotePath);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Delete Item
+app.post('/api/ftp/delete', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const { path: remotePath, isDirectory } = req.body;
+    if (!remotePath) return res.status(400).json({ error: 'Path required' });
+    const result = await ftpManager.deleteItem(credentials, remotePath, isDirectory);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Rename Item
+app.post('/api/ftp/rename', async (req, res) => {
+  try {
+    const credentials = parseCredentials(req);
+    const { oldPath, newPath } = req.body;
+    if (!oldPath || !newPath) return res.status(400).json({ error: 'Both oldPath and newPath required' });
+    const result = await ftpManager.renameItem(credentials, oldPath, newPath);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// 4. Production Static Frontend Serving
+// ==========================================
+
+const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
+
+// Start Server listening on 0.0.0.0 so all LAN devices can reach it!
+app.listen(PORT, '0.0.0.0', () => {
+  const primary = getPrimaryInterface();
+  console.log(`\n======================================================`);
+  console.log(`🚀 DeltaFTP Server running on http://localhost:${PORT}`);
+  console.log(`📱 LAN Access URL: http://${primary.ip}:${PORT}`);
+  console.log(`📡 Detected Primary Subnet: ${primary.subnetPrefix}.0/24`);
+  console.log(`======================================================\n`);
+});

@@ -1,0 +1,201 @@
+const ftp = require('basic-ftp');
+const mime = require('mime-types');
+const path = require('path');
+const fs = require('fs');
+
+/**
+ * Creates and configures a basic-ftp Client instance with reasonable timeouts.
+ */
+function createFtpClient() {
+  const client = new ftp.Client();
+  client.ftp.verbose = false;
+  client.ftp.timeout = 10000; // 10s timeout
+  return client;
+}
+
+/**
+ * Connects to the remote FTP server.
+ */
+async function connectClient(client, { host, port = 21, user = 'anonymous', password = '', secure = false }) {
+  await client.access({
+    host,
+    port: Number(port),
+    user: user || 'anonymous',
+    password: password || '',
+    secure: secure === true
+  });
+}
+
+/**
+ * Test connectivity and authentication to an FTP server.
+ */
+async function testConnection(credentials) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    client.close();
+    return { success: true, message: 'Connected successfully' };
+  } catch (err) {
+    client.close();
+    throw new Error(`FTP Connection failed: ${err.message}`);
+  }
+}
+
+/**
+ * Lists files and directories at the specified path.
+ */
+async function listDirectory(credentials, remotePath = '/') {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    
+    // Ensure clean absolute path
+    const normalizedPath = remotePath.startsWith('/') ? remotePath : `/${remotePath}`;
+    
+    const items = await client.list(normalizedPath);
+    client.close();
+
+    // Map into clean structured objects for frontend
+    const mapped = items.map(item => {
+      const isDir = item.isDirectory;
+      const ext = isDir ? '' : path.extname(item.name).toLowerCase().replace('.', '');
+      
+      return {
+        name: item.name,
+        type: item.type, // 1: file, 2: dir, 3: symlink
+        isDirectory: isDir,
+        size: item.size || 0,
+        modifiedAt: item.rawModifiedAt || null,
+        extension: ext,
+        mimeType: isDir ? 'directory' : (mime.lookup(item.name) || 'application/octet-stream')
+      };
+    });
+
+    // Sort directories first, then alphabetically
+    mapped.sort((a, b) => {
+      if (a.isDirectory && !b.isDirectory) return -1;
+      if (!a.isDirectory && b.isDirectory) return 1;
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+
+    return {
+      path: normalizedPath,
+      items: mapped,
+      totalCount: mapped.length
+    };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+/**
+ * Stream a remote file directly to the HTTP response for inline preview or download.
+ */
+async function streamFile(credentials, remoteFilePath, res, inline = true) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+
+    const fileName = path.basename(remoteFilePath);
+    const contentType = mime.lookup(fileName) || 'application/octet-stream';
+
+    // Set appropriate headers for preview vs download attachment
+    res.setHeader('Content-Type', contentType);
+    if (!inline) {
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);
+    } else {
+      res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileName)}"`);
+    }
+
+    // Pipe download stream to Express response
+    await client.downloadTo(res, remoteFilePath);
+    client.close();
+  } catch (err) {
+    client.close();
+    if (!res.headersSent) {
+      res.status(500).json({ error: `Failed to stream file: ${err.message}` });
+    }
+  }
+}
+
+/**
+ * Upload a local file (from multer temp) to the remote FTP server.
+ */
+async function uploadFile(credentials, remoteDirPath, localFilePath, targetFileName) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+
+    const destination = path.posix.join(remoteDirPath, targetFileName);
+    await client.uploadFrom(localFilePath, destination);
+    client.close();
+
+    return { success: true, destination };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+/**
+ * Create a new remote directory.
+ */
+async function createDirectory(credentials, remoteDirPath) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    await client.ensureDir(remoteDirPath);
+    client.close();
+    return { success: true, path: remoteDirPath };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+/**
+ * Delete a remote file or directory.
+ */
+async function deleteItem(credentials, remotePath, isDirectory = false) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    if (isDirectory) {
+      await client.removeDir(remotePath);
+    } else {
+      await client.remove(remotePath);
+    }
+    client.close();
+    return { success: true, path: remotePath };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+/**
+ * Rename or move a remote file / directory.
+ */
+async function renameItem(credentials, oldPath, newPath) {
+  const client = createFtpClient();
+  try {
+    await connectClient(client, credentials);
+    await client.rename(oldPath, newPath);
+    client.close();
+    return { success: true, oldPath, newPath };
+  } catch (err) {
+    client.close();
+    throw err;
+  }
+}
+
+module.exports = {
+  testConnection,
+  listDirectory,
+  streamFile,
+  uploadFile,
+  createDirectory,
+  deleteItem,
+  renameItem
+};
