@@ -120,19 +120,44 @@ async function streamFile(credentials, remoteFilePath, res, inline = true) {
 }
 
 /**
- * Upload a local file (from multer temp) to the remote FTP server.
+ * Upload a local file (from multer temp) to the remote FTP server with real-time byte tracking.
  */
-async function uploadFile(credentials, remoteDirPath, localFilePath, targetFileName) {
+async function uploadFile(credentials, remoteDirPath, localFilePath, targetFileName, onProgress) {
   const client = createFtpClient();
   try {
     await connectClient(client, credentials);
 
+    const totalBytes = fs.existsSync(localFilePath) ? fs.statSync(localFilePath).size : 0;
+
+    if (onProgress) {
+      client.trackProgress((info) => {
+        const transferred = info.bytes;
+        const percent = totalBytes > 0 ? Math.min(100, Math.round((transferred / totalBytes) * 100)) : 0;
+        onProgress({
+          transferred,
+          total: totalBytes,
+          percent
+        });
+      });
+    }
+
     const destination = path.posix.join(remoteDirPath, targetFileName);
     await client.uploadFrom(localFilePath, destination);
+
+    if (onProgress) {
+      onProgress({
+        transferred: totalBytes,
+        total: totalBytes,
+        percent: 100
+      });
+    }
+
+    client.trackProgress(); // unregister handler
     client.close();
 
     return { success: true, destination };
   } catch (err) {
+    client.trackProgress();
     client.close();
     throw err;
   }

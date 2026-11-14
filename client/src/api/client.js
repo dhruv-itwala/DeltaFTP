@@ -66,7 +66,12 @@ export const getDownloadUrl = (credentials, filePath) => {
   return `/api/ftp/download?${params.toString()}`;
 };
 
-export const uploadFtpFile = async (credentials, targetPath, file, onProgress) => {
+export const getUploadProgress = async (uploadId) => {
+  const { data } = await api.get(`/ftp/upload-progress/${uploadId}`);
+  return data;
+};
+
+export const uploadFtpFile = async (credentials, targetPath, file, uploadId) => {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('targetPath', targetPath);
@@ -74,15 +79,12 @@ export const uploadFtpFile = async (credentials, targetPath, file, onProgress) =
   formData.append('port', credentials.port);
   formData.append('user', credentials.user || 'anonymous');
   formData.append('password', credentials.password || '');
+  if (uploadId) {
+    formData.append('uploadId', uploadId);
+  }
 
   const { data } = await api.post('/ftp/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: (progressEvent) => {
-      if (onProgress && progressEvent.total) {
-        const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-        onProgress(percent);
-      }
-    }
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
   return data;
 };

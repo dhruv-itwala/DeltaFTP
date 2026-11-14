@@ -18,6 +18,9 @@ const ftpManager = require('./ftpManager');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Active FTP upload progress tracker map (uploadId -> progress object)
+const activeUploads = new Map();
+
 // Setup multer for temporary uploads
 const uploadDir = path.join(os.tmpdir(), 'deltaftp-uploads');
 if (!fs.existsSync(uploadDir)) {
@@ -207,27 +210,83 @@ app.get('/api/ftp/download', async (req, res) => {
   }
 });
 
-// File Upload
+// Query live upload progress for a transfer
+app.get('/api/ftp/upload-progress/:uploadId', (req, res) => {
+  const progress = activeUploads.get(req.params.uploadId);
+  if (!progress) {
+    return res.json({ status: 'unknown', percent: 0, transferred: 0, total: 0 });
+  }
+  res.json(progress);
+});
+
+// File Upload with real-time progress tracking
 app.post('/api/ftp/upload', upload.single('file'), async (req, res) => {
   let tempFilePath = null;
+  const uploadId = req.body.uploadId;
+  const startTime = Date.now();
+
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
     tempFilePath = req.file.path;
+    const totalBytes = fs.existsSync(tempFilePath) ? fs.statSync(tempFilePath).size : 0;
     const credentials = parseCredentials(req);
     const remoteDirPath = req.body.targetPath || '/';
     const targetFileName = req.body.fileName || req.file.originalname;
+
+    if (uploadId) {
+      activeUploads.set(uploadId, {
+        status: 'transferring',
+        transferred: 0,
+        total: totalBytes,
+        percent: 0,
+        speed: 0,
+        startTime
+      });
+    }
 
     const result = await ftpManager.uploadFile(
       credentials,
       remoteDirPath,
       tempFilePath,
-      targetFileName
+      targetFileName,
+      (info) => {
+        if (uploadId) {
+          const elapsedSec = (Date.now() - startTime) / 1000;
+          const speed = elapsedSec > 0 ? Math.round(info.transferred / elapsedSec) : 0;
+          activeUploads.set(uploadId, {
+            status: 'transferring',
+            transferred: info.transferred,
+            total: info.total,
+            percent: info.percent,
+            speed,
+            startTime
+          });
+        }
+      }
     );
+
+    if (uploadId) {
+      activeUploads.set(uploadId, {
+        status: 'completed',
+        transferred: totalBytes,
+        total: totalBytes,
+        percent: 100,
+        speed: 0
+      });
+      setTimeout(() => activeUploads.delete(uploadId), 15000);
+    }
 
     res.json(result);
   } catch (err) {
+    if (uploadId) {
+      activeUploads.set(uploadId, {
+        status: 'error',
+        error: err.message
+      });
+      setTimeout(() => activeUploads.delete(uploadId), 15000);
+    }
     res.status(500).json({ error: err.message });
   } finally {
     if (tempFilePath && fs.existsSync(tempFilePath)) {

@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
-import { X, UploadCloud, File, AlertCircle, Loader2 } from 'lucide-react';
-import { uploadFtpFile } from '../api/client';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, UploadCloud, File, AlertCircle, Loader2, CheckCircle2, Zap } from 'lucide-react';
+import { uploadFtpFile, getUploadProgress } from '../api/client';
 
 export default function UploadModal({ 
   isOpen, 
@@ -13,10 +13,26 @@ export default function UploadModal({
 
   const [files, setFiles] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
+  const [currentUploadId, setCurrentUploadId] = useState(null);
+  
+  // Real-time transfer metrics
+  const [livePercent, setLivePercent] = useState(0);
+  const [transferredBytes, setTransferredBytes] = useState(0);
+  const [totalFileBytes, setTotalFileBytes] = useState(0);
+  const [transferSpeed, setTransferSpeed] = useState(0); // bytes/sec
+  const [statusMessage, setStatusMessage] = useState('');
+  
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
+  const pollingRef = useRef(null);
+
+  // Clean up polling interval on unmount
+  useEffect(() => {
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+    };
+  }, []);
 
   const handleFileSelect = (e) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -40,19 +56,61 @@ export default function UploadModal({
 
     try {
       for (let i = 0; i < files.length; i++) {
+        const file = files[i];
         setCurrentFileIndex(i);
-        setProgress(0);
-        await uploadFtpFile(credentials, currentPath, files[i], (pct) => {
-          setProgress(pct);
-        });
+        setTotalFileBytes(file.size);
+        setTransferredBytes(0);
+        setLivePercent(0);
+        setTransferSpeed(0);
+        setStatusMessage('Connecting to FTP server...');
+
+        // Generate unique tracking ID for this file upload
+        const uploadId = `up_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        setCurrentUploadId(uploadId);
+
+        // Start real-time polling from the backend
+        if (pollingRef.current) clearInterval(pollingRef.current);
+        pollingRef.current = setInterval(async () => {
+          try {
+            const data = await getUploadProgress(uploadId);
+            if (data && data.status === 'transferring') {
+              setTransferredBytes(data.transferred || 0);
+              setTotalFileBytes(data.total || file.size);
+              setLivePercent(data.percent || 0);
+              setTransferSpeed(data.speed || 0);
+              setStatusMessage('Writing data to Phone FTP Server...');
+            } else if (data && data.status === 'completed') {
+              setLivePercent(100);
+              setTransferredBytes(file.size);
+              setStatusMessage('Completed!');
+              clearInterval(pollingRef.current);
+            }
+          } catch (pollErr) {
+            // ignore transient poll error
+          }
+        }, 250);
+
+        // Run upload request
+        await uploadFtpFile(credentials, currentPath, file, uploadId);
+
+        if (pollingRef.current) clearInterval(pollingRef.current);
+        setLivePercent(100);
+        setTransferredBytes(file.size);
+        setStatusMessage('Saved to FTP server successfully!');
       }
 
-      onUploadSuccess();
-      onClose();
+      // Small delay so user sees 100% completion
+      setTimeout(() => {
+        onUploadSuccess();
+        onClose();
+      }, 700);
+
     } catch (err) {
+      if (pollingRef.current) clearInterval(pollingRef.current);
       setError(err.response?.data?.error || err.message || 'Upload failed');
     } finally {
       setIsUploading(false);
+      if (pollingRef.current) clearInterval(pollingRef.current);
     }
   };
 
@@ -62,6 +120,22 @@ export default function UploadModal({
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i] || 'B'}`;
+  };
+
+  const formatSpeed = (bytesPerSec) => {
+    if (!bytesPerSec || bytesPerSec <= 0) return '';
+    return `${formatSize(bytesPerSec)}/s`;
+  };
+
+  const calculateEta = () => {
+    if (!transferSpeed || transferSpeed <= 0 || !totalFileBytes) return '';
+    const remainingBytes = Math.max(0, totalFileBytes - transferredBytes);
+    const seconds = Math.round(remainingBytes / transferSpeed);
+    if (seconds <= 0) return 'Almost done';
+    if (seconds < 60) return `${seconds}s remaining`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs}s remaining`;
   };
 
   return (
@@ -92,15 +166,15 @@ export default function UploadModal({
           </button>
         </div>
 
-        {/* Drop Zone */}
+        {/* Drop Zone & Upload Content */}
         <div className="p-6 space-y-4">
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             onClick={() => !isUploading && fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-150 ${
+            className={`border-2 border-dashed rounded-2xl p-7 text-center transition-all duration-150 ${
               isUploading 
-                ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-60' 
+                ? 'border-slate-200 bg-slate-50/50 cursor-not-allowed opacity-60' 
                 : 'border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/20 cursor-pointer'
             }`}
           >
@@ -112,8 +186,8 @@ export default function UploadModal({
               onChange={handleFileSelect}
               className="hidden"
             />
-            <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/60 flex items-center justify-center mx-auto mb-3 shadow-2xs">
-              <UploadCloud className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
+              <UploadCloud className="w-6 h-6" />
             </div>
             <p className="text-sm font-bold text-slate-800">
               Click to browse or drag &amp; drop files here
@@ -123,9 +197,9 @@ export default function UploadModal({
             </p>
           </div>
 
-          {/* Selected Files List */}
-          {files.length > 0 && (
-            <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+          {/* Selected Files List (before start) */}
+          {!isUploading && files.length > 0 && (
+            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
               <p className="text-xs font-bold text-slate-700">
                 Selected {files.length} file{files.length > 1 ? 's' : ''}:
               </p>
@@ -144,25 +218,74 @@ export default function UploadModal({
             </div>
           )}
 
-          {/* Upload Progress Bar */}
+          {/* Real-Time Live Transfer Progress View */}
           {isUploading && (
-            <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs text-slate-700 font-medium">
-                <span className="truncate pr-2">Uploading {currentFileIndex + 1} of {files.length}: {files[currentFileIndex]?.name}</span>
-                <span className="font-mono font-bold text-indigo-600 shrink-0">{progress}%</span>
+            <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 truncate pr-2">
+                  <div className="p-1.5 rounded-lg bg-indigo-100 text-indigo-700 shrink-0">
+                    <File className="w-4 h-4" />
+                  </div>
+                  <div className="truncate">
+                    <p className="text-xs font-bold text-slate-900 truncate">
+                      {files[currentFileIndex]?.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      File {currentFileIndex + 1} of {files.length}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className="text-sm font-extrabold font-mono text-indigo-600">
+                    {livePercent}%
+                  </span>
+                </div>
               </div>
-              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+
+              {/* Animated Progress Bar */}
+              <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden relative">
                 <div 
-                  className="h-full bg-indigo-600 transition-all duration-150 rounded-full"
-                  style={{ width: `${progress}%` }}
+                  className="h-full bg-indigo-600 transition-all duration-200 rounded-full"
+                  style={{ width: `${livePercent}%` }}
                 />
               </div>
+
+              {/* Transfer Metrics Bar (Transferred Bytes, Speed, ETA) */}
+              <div className="flex items-center justify-between text-xs text-slate-600 pt-1 font-medium">
+                <div className="flex items-center gap-1.5 font-mono">
+                  <span className="font-bold text-slate-900">{formatSize(transferredBytes)}</span>
+                  <span>/</span>
+                  <span>{formatSize(totalFileBytes || files[currentFileIndex]?.size)}</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {transferSpeed > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">
+                      <Zap className="w-3 h-3 text-emerald-600" />
+                      {formatSpeed(transferSpeed)}
+                    </span>
+                  )}
+                  {calculateEta() && (
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      {calculateEta()}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-0.5 font-medium">
+                <Loader2 className="w-3 h-3 animate-spin text-indigo-600 shrink-0" />
+                <span>{statusMessage}</span>
+              </div>
+
             </div>
           )}
 
           {/* Error Message */}
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
@@ -187,7 +310,7 @@ export default function UploadModal({
               {isUploading ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Uploading...</span>
+                  <span>Transferring...</span>
                 </>
               ) : (
                 <>
