@@ -463,8 +463,19 @@ app.post('/api/ftp/rename', async (req, res) => {
 // 4. Production Static Frontend Serving
 // ==========================================
 
-const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
-if (fs.existsSync(clientDist)) {
+// Check multiple candidate locations for client/dist (dev vs packaged Electron)
+const candidateDistDirs = [
+  process.env.DELTAFTP_STATIC_DIR,
+  path.join(__dirname, '..', '..', 'client', 'dist'),
+  path.join(__dirname, '..', 'client', 'dist'),
+  process.resourcesPath ? path.join(process.resourcesPath, 'client', 'dist') : null,
+  process.resourcesPath ? path.join(process.resourcesPath, 'app', 'client', 'dist') : null
+].filter(Boolean);
+
+let clientDist = candidateDistDirs.find(d => fs.existsSync(d) && fs.existsSync(path.join(d, 'index.html')));
+
+if (clientDist) {
+  console.log(`[DeltaFTP] Serving static frontend from: ${clientDist}`);
   app.use(express.static(clientDist));
   app.get('*', (req, res) => {
     res.sendFile(path.join(clientDist, 'index.html'));
@@ -472,11 +483,28 @@ if (fs.existsSync(clientDist)) {
 }
 
 // Start Server listening on 0.0.0.0 so all LAN devices can reach it!
-app.listen(PORT, '0.0.0.0', () => {
-  const primary = getPrimaryInterface();
-  console.log(`\n======================================================`);
-  console.log(`🚀 DeltaFTP Server running on http://localhost:${PORT}`);
-  console.log(`📱 LAN Access URL: http://${primary.ip}:${PORT}`);
-  console.log(`📡 Detected Primary Subnet: ${primary.subnetPrefix}.0/24`);
-  console.log(`======================================================\n`);
-});
+function startServer(port = PORT) {
+  return new Promise((resolve, reject) => {
+    const server = app.listen(port, '0.0.0.0', () => {
+      const primary = getPrimaryInterface();
+      console.log(`\n======================================================`);
+      console.log(`🚀 DeltaFTP Server running on http://localhost:${port}`);
+      console.log(`📱 LAN Access URL: http://${primary.ip}:${port}`);
+      console.log(`📡 Detected Primary Subnet: ${primary.subnetPrefix}.0/24`);
+      console.log(`======================================================\n`);
+      resolve({ server, port, primary, app });
+    });
+    server.on('error', (err) => {
+      reject(err);
+    });
+  });
+}
+
+if (require.main === module) {
+  startServer(PORT).catch(err => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };

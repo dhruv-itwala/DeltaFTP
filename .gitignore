@@ -6,6 +6,7 @@ node_modules/
 # Production build
 client/dist/
 dist/
+release/
 
 # Server local persistent data
 server/data/

@@ -2,13 +2,18 @@
   "name": "deltaftp",
   "version": "1.0.0",
   "description": "Cross-platform MERN Local Area Network FTP Scanner & File Manager Hub",
-  "main": "server/src/index.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server/src/index.js",
     "server": "node --watch server/src/index.js",
     "client": "npm --prefix client run dev",
-    "build": "npm --prefix client run build",
-    "install:all": "npm --prefix server install && npm --prefix client install"
+    "build:client": "npm --prefix client run build",
+    "build": "npm run build:client",
+    "electron": "electron .",
+    "dist:win": "npm run build:client && electron-builder --win nsis",
+    "dist:portable": "npm run build:client && electron-builder --win portable",
+    "dist": "npm run build:client && electron-builder --win nsis portable",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install"
   },
   "keywords": [
     "ftp",
@@ -18,5 +23,58 @@
     "cross-platform"
   ],
   "author": "DeltaFTP",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "basic-ftp": "^5.0.5",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mime-types": "^3.0.2",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.deltaftp.hub",
+    "productName": "DeltaFTP",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "client/dist/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "client/dist",
+        "to": "client/dist"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DeltaFTP",
+      "uninstallDisplayName": "DeltaFTP - Cross-Device LAN FTP Hub"
+    }
+  }
 }

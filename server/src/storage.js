@@ -1,7 +1,18 @@
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+// In packaged desktop apps, store persistent user data in %APPDATA%/DeltaFTP
+// In local dev, store in server/data
+const defaultAppDir = process.env.APPDATA 
+  ? path.join(process.env.APPDATA, 'DeltaFTP')
+  : path.join(os.homedir(), '.deltaftp');
+
+const DATA_DIR = process.env.DELTAFTP_DATA_DIR || 
+  (process.env.NODE_ENV === 'production' || process.versions.electron 
+    ? path.join(defaultAppDir, 'data') 
+    : path.join(__dirname, '..', 'data'));
+
 const DEVICES_FILE = path.join(DATA_DIR, 'devices.json');
 
 // Ensure data folder exists
