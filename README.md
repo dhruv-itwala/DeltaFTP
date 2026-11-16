@@ -28,12 +28,12 @@
 
 ---
 
-## ⚡ The Problem DeltaFTP Solves
+## The Problem DeltaFTP Solves
 
 In a home or office with **3 phones and 2 laptops**, mobile FTP apps (*Xiaomi ShareMe, WiFi FTP Server, Solid Explorer, Primitive FTPd*) assign local IP addresses dynamically over DHCP (`192.168.0.159:2026`, `192.168.0.165:2026`, etc.).
 
 Whenever the Wi-Fi disconnects, the router reboots, or DHCP leases change:
-- Your phone's IP address changes (`192.168.0.159` $\rightarrow$ `192.168.0.183`).
+- Your phone's IP address changes (`192.168.0.159` -> `192.168.0.183`).
 - Legacy FTP clients (FileZilla, WinSCP) disconnect and require you to manually check your phone screen and retype the new host, port, and credentials.
 - Transferring a file from Phone A to Phone B requires copying to a PC first, taking up disk space and double the time.
 
@@ -45,7 +45,7 @@ Whenever the Wi-Fi disconnects, the router reboots, or DHCP leases change:
 
 ---
 
-## 🚀 Quick Download
+## Quick Download
 
 | Build Variant | Download File | Description | Size |
 | :--- | :--- | :--- | :--- |
@@ -55,9 +55,9 @@ Whenever the Wi-Fi disconnects, the router reboots, or DHCP leases change:
 
 ---
 
-## ✨ Core Capabilities
+## Core Capabilities
 
-### 1. 🔍 Ultra-Fast Subnet Radar Scanner
+### 1. Ultra-Fast Subnet Radar Scanner
 Auto-detects your primary Wi-Fi interface and concurrently scans all 254 subnet hosts across mobile and desktop ports:
 - **Port 2026:** Xiaomi / Redmi / POCO File Manager ("Share to PC")
 - **Port 2121:** WiFi FTP Server, Solid Explorer
@@ -65,41 +65,41 @@ Auto-detects your primary Wi-Fi interface and concurrently scans all 254 subnet 
 - **Port 8021:** Android custom FTP servers
 - **Port 21:** Standard desktop FTP (FileZilla Server, IIS, Linux vsftpd)
 
-### 2. 📲 Zero-Typing QR Code Instant Pairing
+### 2. Zero-Typing QR Code Instant Pairing
 Click **"Phone QR"** in the top navigation bar to generate a pairing QR code. Point your phone camera at your laptop screen to open the DeltaFTP hub immediately on mobile Chrome or Safari without typing IP addresses.
 
-### 3. ⇄ Dual-Pane "Commander" Mode (Direct Phone-to-Phone)
+### 3. Dual-Pane Commander Mode (Direct Phone-to-Phone)
 Connect two phones simultaneously (e.g., `192.168.0.159:2026` and `192.168.0.165:2026`). Transfer gigabytes of photos, videos, or backups directly between them via Node.js in-memory `PassThrough` streams with **zero laptop disk storage**.
 
-### 4. 🔐 Smart Credential Vault
+### 4. Smart Credential Vault
 Save credentials with friendly labels (*"Dhruv's Phone"*, *"Office Laptop"*). When a phone's IP shifts on the Wi-Fi network, DeltaFTP matches the device by hardware/banner signature and auto-fills credentials for 1-Click Connect.
 
-### 5. 📦 Batch Operations & "Download Folder as ZIP"
+### 5. Batch Operations & Download Folder as ZIP
 Select multiple files or folders across checkboxes and click **"Download ZIP"**. DeltaFTP compresses and streams the remote files on the fly into a single `.zip` archive.
 
-### 6. 🖼️ Gallery Mode & Lightbox
-Switch between **List View**, **Grid View**, and **Gallery View**. Tap any image to launch the fullscreen lightbox with arrow key navigation (`←` / `→`), Zoom In/Out, and 90° image rotation.
+### 6. Gallery Mode & Lightbox
+Switch between **List View**, **Grid View**, and **Gallery View**. Tap any image to launch the fullscreen lightbox with arrow key navigation (`<-` / `->`), Zoom In/Out, and 90° image rotation.
 
-### 7. 🎵 Sticky Background Audio Player
+### 7. Sticky Background Audio Player
 Click any audio file (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`) to start playing. Automatically queues all songs in the folder into a playlist. Continue browsing other folders, editing code, or uploading files without interrupting the music.
 
-### 8. 💓 Live Device Heartbeat & Sleep Detector
+### 8. Live Device Heartbeat & Sleep Detector
 Periodically pings mobile FTP ports every 14 seconds to detect when an Android device pauses background network tasks due to screen-off or battery saver mode, displaying a real-time status badge (`Active 14ms` vs `Sleep Mode`).
 
-### 9. 📝 In-Browser Code & HTML Editor
+### 9. In-Browser Code & HTML Editor
 Preview, inspect, and edit code, HTML, JSON, Markdown, and text files directly in the browser with line numbers and `Ctrl+S` instant saving back to the remote FTP server.
 
 ---
 
-## 🛠️ Architecture & Technology Stack
+## Architecture & Technology Stack
 
 ```mermaid
 flowchart TD
     subgraph LAN["Local Wi-Fi Subnet (192.168.0.0/24)"]
-        P1["📱 Phone 1 (192.168.0.159:2026)"]
-        P2["📱 Phone 2 (192.168.0.165:2026)"]
-        P3["📱 Phone 3 (192.168.0.180:2121)"]
-        L2["💻 Laptop 2 (192.168.0.149:21)"]
+        P1["Phone 1 (192.168.0.159:2026)"]
+        P2["Phone 2 (192.168.0.165:2026)"]
+        P3["Phone 3 (192.168.0.180:2121)"]
+        L2["Laptop 2 (192.168.0.149:21)"]
     end
 
     subgraph Host["Host Laptop (192.168.0.154)"]
@@ -126,7 +126,7 @@ flowchart TD
 
 ---
 
-## 💻 Developer Setup & Running from Source
+## Developer Setup & Running from Source
 
 ### Prerequisites
 - Node.js (v18 or higher)
@@ -166,7 +166,7 @@ npm run dist
 
 ---
 
-## 🔒 Security & Privacy
+## Security & Privacy
 
 DeltaFTP is strictly a **Local Area Network (LAN) Hub**:
 - **Zero Cloud Uploads:** No file data ever leaves your local Wi-Fi router.
@@ -175,7 +175,7 @@ DeltaFTP is strictly a **Local Area Network (LAN) Hub**:
 
 ---
 
-## 👤 Author & Ownership Notice
+## Author & Ownership Notice
 
 **DeltaFTP** was designed, architected, and engineered by **Dhruv Itwala**.
 
@@ -186,7 +186,7 @@ DeltaFTP is strictly a **Local Area Network (LAN) Hub**:
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 All original architecture, core brand naming, and landing page designs are the intellectual property of **Dhruv Itwala**.

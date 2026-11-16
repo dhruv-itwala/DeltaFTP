@@ -538,9 +538,9 @@ function startServer(port = PORT) {
     const server = app.listen(port, '0.0.0.0', () => {
       const primary = getPrimaryInterface();
       console.log(`\n======================================================`);
-      console.log(`🚀 DeltaFTP Server running on http://localhost:${port}`);
-      console.log(`📱 LAN Access URL: http://${primary.ip}:${port}`);
-      console.log(`📡 Detected Primary Subnet: ${primary.subnetPrefix}.0/24`);
+      console.log(`[DeltaFTP] Server running on http://localhost:${port}`);
+      console.log(`[DeltaFTP] LAN Access URL: http://${primary.ip}:${port}`);
+      console.log(`[DeltaFTP] Primary Subnet: ${primary.subnetPrefix}.0/24`);
       console.log(`======================================================\n`);
       resolve({ server, port, primary, app });
     });

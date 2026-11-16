@@ -222,7 +222,7 @@ export default function DualPaneExplorer({
             >
               {sessions.map(s => (
                 <option key={s.id} value={s.id}>
-                  📱 {s.credentials.host}:{s.credentials.port}
+                  {s.label || `${s.credentials.host}:${s.credentials.port}`}
                 </option>
               ))}
             </select>
@@ -283,7 +283,7 @@ export default function DualPaneExplorer({
             className="flex items-center justify-center gap-1.5 p-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm shadow-indigo-600/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold text-xs"
             title="Stream selected Left items -> Right Phone"
           >
-            <span className="hidden lg:inline">Send ➜</span>
+            <span className="hidden lg:inline">Send Right</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
@@ -294,7 +294,7 @@ export default function DualPaneExplorer({
             title="Stream selected Right items -> Left Phone"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden lg:inline">⮜ Send</span>
+            <span className="hidden lg:inline">Send Left</span>
           </button>
         </div>
 
@@ -309,7 +309,7 @@ export default function DualPaneExplorer({
             >
               {sessions.map(s => (
                 <option key={s.id} value={s.id}>
-                  📱 {s.credentials.host}:{s.credentials.port}
+                  {s.label || `${s.credentials.host}:${s.credentials.port}`}
                 </option>
               ))}
             </select>
