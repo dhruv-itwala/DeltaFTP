@@ -201,30 +201,66 @@
         Never re-type shifting Wi-Fi IP addresses again. Automatically discover mobile and desktop FTP servers in under <strong>2 seconds</strong>, connect with saved passwords, stream media, and transfer files phone-to-phone with zero cloud fees.
       </p>
 
-      <!-- Main CTA Download Buttons -->
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto mb-14" id="downloads">
-        <a 
-          href="/download/installer" 
-          class="w-full sm:w-auto flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all group"
-        >
-          <svg class="w-5 h-5 text-brand-200 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          <span>Download Windows Setup (.exe)</span>
-          <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-brand-800/60 text-brand-100">119 MB</span>
-        </a>
+      <!-- Main CTA Download Buttons (Full Width) -->
+      <div class="w-full max-w-4xl mx-auto mb-14" id="downloads">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+          
+          <!-- Primary Installer Card -->
+          <a 
+            href="/download/installer" 
+            class="flex items-center justify-between p-5 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-xl shadow-brand-600/25 active:scale-[0.99] transition-all group border border-brand-400/30"
+          >
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-base tracking-tight text-white">Windows Installer (.exe)</span>
+                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/30">Setup</span>
+                </div>
+                <p class="text-xs text-brand-100 font-normal mt-0.5">
+                  Standard setup wizard • Desktop &amp; Start Menu shortcuts
+                </p>
+              </div>
+            </div>
+            <div class="text-right shrink-0 hidden sm:block">
+              <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-black/20 text-brand-100 border border-white/10">119 MB</span>
+              <p class="text-[10px] text-brand-200 mt-1 font-mono">Win 10 / 11</p>
+            </div>
+          </a>
 
-        <a 
-          href="/download/portable" 
-          class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 shadow-sm transition-all"
-          title="Single portable .exe file (zero installation required)"
-        >
-          <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-          </svg>
-          <span>Portable Standalone (.exe)</span>
-          <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">107 MB</span>
-        </a>
+          <!-- Portable Standalone Card -->
+          <a 
+            href="/download/portable" 
+            class="flex items-center justify-between p-5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-200/90 hover:border-emerald-300 shadow-lg shadow-slate-200/50 active:scale-[0.99] transition-all group"
+            title="Single portable .exe file (zero installation required)"
+          >
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-base tracking-tight text-slate-900">Portable Standalone (.exe)</span>
+                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">1-File</span>
+                </div>
+                <p class="text-xs text-slate-500 font-normal mt-0.5">
+                  Zero installation required • Copy to USB or Desktop &amp; run
+                </p>
+              </div>
+            </div>
+            <div class="text-right shrink-0 hidden sm:block">
+              <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">107 MB</span>
+              <p class="text-[10px] text-emerald-600 mt-1 font-semibold">Self-Contained</p>
+            </div>
+          </a>
+
+        </div>
       </div>
 
       <!-- Live Mockup / Radar Simulation Graphic -->
@@ -474,24 +510,41 @@
         Download the official Windows build or run directly in your local browser.
       </p>
 
-      <div class="flex flex-wrap items-center justify-center gap-4">
+      <div class="w-full max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
         <a 
           href="/download/installer" 
-          class="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-lg shadow-brand-600/30 transition-all"
+          class="flex items-center justify-between p-4 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-xl shadow-brand-600/30 transition-all border border-brand-400/40"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          <span>Download Installer (.exe)</span>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-bold text-sm text-white">Installer (.exe)</p>
+              <p class="text-[11px] text-brand-200 font-normal">Setup Wizard • 119 MB</p>
+            </div>
+          </div>
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-black/20 text-brand-100">Setup</span>
         </a>
+
         <a 
           href="/download/portable" 
-          class="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition-all"
+          class="flex items-center justify-between p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition-all"
         >
-          <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-          </svg>
-          <span>Download Portable (.exe)</span>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-slate-700/60 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-bold text-sm text-white">Portable (.exe)</p>
+              <p class="text-[11px] text-slate-400 font-normal">1-File Run • 107 MB</p>
+            </div>
+          </div>
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-emerald-400">Portable</span>
         </a>
       </div>
 
