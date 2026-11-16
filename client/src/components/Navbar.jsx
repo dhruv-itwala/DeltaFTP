@@ -4,13 +4,14 @@ import {
   RotateCw, 
   Bookmark, 
   PlusCircle, 
-  Radio,
-  Loader2,
-  LogOut,
-  QrCode,
-  Smartphone,
-  Columns,
-  X
+  Radio, 
+  Loader2, 
+  LogOut, 
+  QrCode, 
+  Smartphone, 
+  Columns, 
+  X,
+  Download
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -51,11 +52,11 @@ export default function Navbar({
                 DeltaFTP
               </span>
               <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-                LAN Hub
+                v1.0.0
               </span>
             </div>
             <p className="text-xs text-slate-500 hidden sm:block">
-              Auto-scanner &amp; multi-device manager
+              Engineered by <strong className="text-slate-700 font-semibold">Dhruv Itwala</strong>
             </p>
           </div>
         </div>
@@ -81,6 +82,18 @@ export default function Navbar({
         {/* Action Controls */}
         <div className="flex items-center gap-2">
           
+          {/* Product Showcase & Download Link */}
+          <a
+            href="/landing"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/60 shadow-2xs transition-colors"
+            title="Open Product Showcase & Desktop Downloads"
+          >
+            <Download className="w-4 h-4 text-indigo-600" />
+            <span className="hidden sm:inline">Get .EXE</span>
+          </a>
+
           {/* QR Code Instant Pairing Button */}
           <button
             onClick={onOpenQrCode}

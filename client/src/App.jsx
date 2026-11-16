@@ -712,6 +712,24 @@ export default function App() {
         }}
       />
 
+      {/* Version Watermark & Creator Info */}
+      <footer className="mt-auto py-4 border-t border-slate-200/60 bg-white/60 text-center text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-800">DeltaFTP v1.0.0</span>
+            <span className="text-slate-300">•</span>
+            <span>Engineered by <strong className="text-slate-700">Dhruv Itwala</strong></span>
+          </div>
+          <div className="flex items-center gap-4 text-[11px] text-slate-400">
+            <a href="/landing" target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 font-medium transition-colors">
+              Product Showcase &amp; Downloads
+            </a>
+            <span>•</span>
+            <span>© 2026 Dhruv Itwala. All Rights Reserved.</span>
+          </div>
+        </div>
+      </footer>
+
     </div>
   );
 }

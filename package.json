@@ -22,7 +22,8 @@
     "file-manager",
     "cross-platform"
   ],
-  "author": "DeltaFTP",
+  "author": "Dhruv Itwala <dhruv@itwala.dev>",
+  "copyright": "Copyright © 2026 Dhruv Itwala. All Rights Reserved.",
   "license": "MIT",
   "dependencies": {
     "archiver": "^8.0.0",

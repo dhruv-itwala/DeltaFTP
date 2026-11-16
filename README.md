@@ -1,111 +1,192 @@
+<!--
+  ========================================================================================
+  DeltaFTP — Cross-Device LAN FTP Hub & Auto-Scanner
+  Architect & Creator: Dhruv Itwala
+  Copyright (c) 2026 Dhruv Itwala. All Rights Reserved.
+  Core Signature: DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7
+  ========================================================================================
+-->
+
 # DeltaFTP — Cross-Device LAN FTP Hub & Auto-Scanner
 
-DeltaFTP is a lightweight, full-stack **MERN-powered Local Area Network (LAN) FTP Hub** designed specifically to solve the common multi-device Wi-Fi problem:
-> **The Problem:** You have 3 mobile phones and 2 laptops using FTP with each other. Whenever the Wi-Fi reconnects, switches routers, or DHCP leases change, local IP addresses shift (`192.168.1.14` $\rightarrow$ `192.168.1.28`). Manually checking each phone's screen and typing new IP addresses into an FTP client over and over is tedious.
+<p align="center">
+  <img src="assets/icon.png" width="128" height="128" alt="DeltaFTP Logo" />
+</p>
 
-DeltaFTP runs on your network, automatically probes your subnet in **under 2 seconds**, identifies all active phone/laptop FTP servers, auto-attaches saved credentials, and provides a sleek web-based file manager to browse, upload, download, and stream media directly in your browser on both phones and laptops.
+<p align="center">
+  <strong>The automated local FTP hub designed for households and multi-device workspaces.</strong><br>
+  Never retype shifting Wi-Fi IP addresses again.
+</p>
 
----
-
-## ✨ Features
-
-- 🔍 **Subnet Auto-Discovery:** Automatically detects your active Wi-Fi interface and subnet (e.g. `192.168.0.0/24`, `192.168.1.0/24`, or mobile hotspots `192.168.43.0/24`). Concurrently scans all 254 IPs across mobile FTP ports in ~2 seconds.
-- 📱 **Mobile & Desktop Port Coverage:** Scans standard and non-standard mobile ports: `2121` (*WiFi FTP Server*, *Solid Explorer*, *Mi ShareMe*), `2221` (*Primitive FTPd*), `8021`, and standard `21`.
-- 🏷️ **Banner Grabbing & Device Identification:** Detects FTP greeting banners to display friendly names (e.g. *Android Phone (WiFi FTP Server)*, *Solid Explorer*, *FileZilla Desktop*).
-- 🔐 **Saved Credential Vault:** Remembers usernames and passwords for each device. When a phone's IP shifts on the Wi-Fi, DeltaFTP matches the device and enables **1-Click Connect** without retyping credentials.
-- 📂 **Full Web File Manager:**
-  - Fast breadcrumb navigation & real-time search filter.
-  - Table List View and Grid Card View.
-  - **Inline Media Streaming:** View photos (`jpg`, `png`, `webp`, `gif`), stream videos (`mp4`, `webm`, `mkv`), listen to audio/music (`mp3`, `wav`, `m4a`), and view text/code files directly in the browser.
-  - **Drag-and-Drop Uploader:** Upload photos, videos, or documents directly into any remote folder with a live progress bar.
-  - **File Operations:** Create folders, download files, and delete items.
-- 🌐 **Zero App Installation for Other Devices:** Just open `http://<laptop-ip>:5000` in the browser of any phone, tablet, or laptop connected to the same Wi-Fi.
+<p align="center">
+  <a href="#-quick-download"><img src="https://img.shields.io/badge/Windows_App-v1.0.0_Setup_%26_Portable-4f46e5?style=flat-square&logo=windows" alt="Windows App" /></a>
+  <a href="#-architecture--ownership"><img src="https://img.shields.io/badge/Author-Dhruv_Itwala-emerald?style=flat-square" alt="Author" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows_%7C_Android_%7C_iOS_%7C_macOS-blue?style=flat-square" alt="Platforms" />
+  <img src="https://img.shields.io/badge/Transfer-Direct_Phone--to--Phone-purple?style=flat-square" alt="Dual Pane" />
+  <img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" alt="License" />
+</p>
 
 ---
 
-## 🚀 Quick Start
+## ⚡ The Problem DeltaFTP Solves
 
-### 1. Start the Server
-From the project root:
+In a home or office with **3 phones and 2 laptops**, mobile FTP apps (*Xiaomi ShareMe, WiFi FTP Server, Solid Explorer, Primitive FTPd*) assign local IP addresses dynamically over DHCP (`192.168.0.159:2026`, `192.168.0.165:2026`, etc.).
+
+Whenever the Wi-Fi disconnects, the router reboots, or DHCP leases change:
+- Your phone's IP address changes (`192.168.0.159` $\rightarrow$ `192.168.0.183`).
+- Legacy FTP clients (FileZilla, WinSCP) disconnect and require you to manually check your phone screen and retype the new host, port, and credentials.
+- Transferring a file from Phone A to Phone B requires copying to a PC first, taking up disk space and double the time.
+
+**DeltaFTP solves this entirely:**
+1. Sweeps your local Wi-Fi subnet (`192.168.0.0/24`) in **under 2 seconds**.
+2. Automatically identifies all active phones and laptops.
+3. Attaches saved passwords from its credential vault for **1-Click Connect**.
+4. Enables direct **Phone-to-Phone streaming transfer** without using laptop disk space.
+
+---
+
+## 🚀 Quick Download
+
+| Build Variant | Download File | Description | Size |
+| :--- | :--- | :--- | :--- |
+| **Windows Installer** | [`DeltaFTP Setup 1.0.0.exe`](release/DeltaFTP%20Setup%201.0.0.exe) | Standard Windows Setup Wizard with Desktop & Start Menu shortcuts | ~119 MB |
+| **Standalone Portable** | [`DeltaFTP 1.0.0.exe`](release/DeltaFTP%201.0.0.exe) | Single `.exe` with zero installation. Copy to USB or Desktop and double-click | ~107 MB |
+| **Live Showcase Page** | [Open Product Showcase](http://localhost:5000/landing) | Interactive animated landing page with feature previews & live radar | Web |
+
+---
+
+## ✨ Core Capabilities
+
+### 1. 🔍 Ultra-Fast Subnet Radar Scanner
+Auto-detects your primary Wi-Fi interface and concurrently scans all 254 subnet hosts across mobile and desktop ports:
+- **Port 2026:** Xiaomi / Redmi / POCO File Manager ("Share to PC")
+- **Port 2121:** WiFi FTP Server, Solid Explorer
+- **Port 2221:** Primitive FTPd (F-Droid)
+- **Port 8021:** Android custom FTP servers
+- **Port 21:** Standard desktop FTP (FileZilla Server, IIS, Linux vsftpd)
+
+### 2. 📲 Zero-Typing QR Code Instant Pairing
+Click **"Phone QR"** in the top navigation bar to generate a pairing QR code. Point your phone camera at your laptop screen to open the DeltaFTP hub immediately on mobile Chrome or Safari without typing IP addresses.
+
+### 3. ⇄ Dual-Pane "Commander" Mode (Direct Phone-to-Phone)
+Connect two phones simultaneously (e.g., `192.168.0.159:2026` and `192.168.0.165:2026`). Transfer gigabytes of photos, videos, or backups directly between them via Node.js in-memory `PassThrough` streams with **zero laptop disk storage**.
+
+### 4. 🔐 Smart Credential Vault
+Save credentials with friendly labels (*"Dhruv's Phone"*, *"Office Laptop"*). When a phone's IP shifts on the Wi-Fi network, DeltaFTP matches the device by hardware/banner signature and auto-fills credentials for 1-Click Connect.
+
+### 5. 📦 Batch Operations & "Download Folder as ZIP"
+Select multiple files or folders across checkboxes and click **"Download ZIP"**. DeltaFTP compresses and streams the remote files on the fly into a single `.zip` archive.
+
+### 6. 🖼️ Gallery Mode & Lightbox
+Switch between **List View**, **Grid View**, and **Gallery View**. Tap any image to launch the fullscreen lightbox with arrow key navigation (`←` / `→`), Zoom In/Out, and 90° image rotation.
+
+### 7. 🎵 Sticky Background Audio Player
+Click any audio file (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`) to start playing. Automatically queues all songs in the folder into a playlist. Continue browsing other folders, editing code, or uploading files without interrupting the music.
+
+### 8. 💓 Live Device Heartbeat & Sleep Detector
+Periodically pings mobile FTP ports every 14 seconds to detect when an Android device pauses background network tasks due to screen-off or battery saver mode, displaying a real-time status badge (`Active 14ms` vs `Sleep Mode`).
+
+### 9. 📝 In-Browser Code & HTML Editor
+Preview, inspect, and edit code, HTML, JSON, Markdown, and text files directly in the browser with line numbers and `Ctrl+S` instant saving back to the remote FTP server.
+
+---
+
+## 🛠️ Architecture & Technology Stack
+
+```mermaid
+flowchart TD
+    subgraph LAN["Local Wi-Fi Subnet (192.168.0.0/24)"]
+        P1["📱 Phone 1 (192.168.0.159:2026)"]
+        P2["📱 Phone 2 (192.168.0.165:2026)"]
+        P3["📱 Phone 3 (192.168.0.180:2121)"]
+        L2["💻 Laptop 2 (192.168.0.149:21)"]
+    end
+
+    subgraph Host["Host Laptop (192.168.0.154)"]
+        subgraph DeltaFTP["DeltaFTP Hub (Port 5000)"]
+            Scanner["High-Speed Subnet Scanner"]
+            FTPMgr["basic-ftp & Stream Manager"]
+            Express["Express REST API"]
+            ReactUI["React + Tailwind UI (Vite)"]
+            Electron["Electron Windows Desktop Shell"]
+        end
+    end
+
+    Scanner -->|TCP Probe 2026, 2121, 21| LAN
+    FTPMgr <-->|Dual-Pane Stream Pipe| P1
+    FTPMgr <-->|Dual-Pane Stream Pipe| P2
+    ReactUI <-->|REST & Streams| Express
+    Electron --> ReactUI
+```
+
+- **Frontend:** React 18, Tailwind CSS, Lucide Icons, Vite
+- **Backend:** Node.js, Express, `basic-ftp`, `archiver`, `multer`
+- **Desktop Packaging:** Electron 45, `electron-builder` (NSIS Installer + Portable Executable)
+- **Local Storage:** `%APPDATA%\DeltaFTP\data\devices.json` (survives app updates and reboots without permission errors)
+
+---
+
+## 💻 Developer Setup & Running from Source
+
+### Prerequisites
+- Node.js (v18 or higher)
+- npm (v9 or higher)
+
+### Installation
 ```bash
+git clone https://github.com/dhruvitwala/deltaftp.git
+cd DeltaFTP
+npm run install:all
+```
+
+### Running Locally
+```bash
+# Starts both the Express backend and serves the frontend on http://localhost:5000
 npm start
 ```
-The console will display:
+Access DeltaFTP at:
+- **Local machine:** `http://localhost:5000`
+- **Mobile devices on Wi-Fi:** `http://<your-laptop-ip>:5000`
+- **Product Landing Page:** `http://localhost:5000/landing`
+
+### Running the Desktop App
+```bash
+npm run electron
 ```
-======================================================
-🚀 DeltaFTP Server running on http://localhost:5000
-📱 LAN Access URL: http://192.168.0.154:5000
-📡 Detected Primary Subnet: 192.168.0.0/24
-======================================================
-```
 
-### 2. Access the Hub
-- On your **laptop**: Open [http://localhost:5000](http://localhost:5000)
-- On your **phones / other laptops**: Open `http://<your-laptop-ip>:5000` in Chrome, Safari, or Firefox.
+### Building the Windows `.exe` Binaries
+```bash
+# Build both the Windows Setup Wizard and the 1-File Portable .exe:
+npm run dist
 
-### 3. Tap "Scan Wi-Fi"
-DeltaFTP will scan the subnet, list all active FTP servers on your network, and display them as visual cards ready for 1-click connection.
-
----
-
-## 📱 Recommended Mobile FTP Apps
-
-You can use any standard FTP server app on your phones:
-1. **[WiFi FTP Server](https://play.google.com/store/apps/details?id=com.medhaapps.wififtpserver)** (by Medha Apps)
-   - Lightweight, simple 1-tap start.
-   - Runs on port `2121` by default with anonymous or password login.
-2. **Solid Explorer**
-   - Built-in FTP Server accessible from the Toolbox drawer (port `2121`).
-3. **Primitive FTPd** (Available on F-Droid / Google Play)
-   - Open-source server running on port `21` or `2221`.
-4. **Xiaomi / Redmi / POCO ShareMe (Mi File Manager)**
-   - Open File Manager $\rightarrow$ Tap "Share to PC" / "Start" (port `2121`).
-
----
-
-## 🛠️ Project Structure
-
-```
-DeltaFTP/
-├── server/
-│   ├── src/
-│   │   ├── index.js          # Express REST API & static frontend server
-│   │   ├── scanner.js        # Ultra-fast concurrent TCP subnet scanner & banner grabber
-│   │   ├── ftpManager.js     # basic-ftp client bridge (list, stream, upload, delete)
-│   │   ├── storage.js        # Device credential vault persistence
-│   │   └── utils/
-│   │       └── networkUtils.js # os.networkInterfaces subnet & Wi-Fi detection
-│   └── package.json
-├── client/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.jsx            # Network info & scan trigger
-│   │   │   ├── ServerCard.jsx        # Discovered server card with 1-click connect
-│   │   │   ├── ConnectModal.jsx      # Manual/configured login dialog
-│   │   │   ├── FileExplorer.jsx      # File manager (list/grid, search, breadcrumb)
-│   │   │   ├── FilePreviewModal.jsx  # In-browser media player & image viewer
-│   │   │   ├── UploadModal.jsx       # Drag & drop upload manager
-│   │   │   └── SavedDevicesModal.jsx # Saved device credentials vault
-│   │   ├── api/
-│   │   │   └── client.js             # Axios API client wrapper
-│   │   ├── App.jsx                   # Main orchestrator
-│   │   └── main.jsx
-│   ├── index.html
-│   └── vite.config.js
-├── package.json
-└── TASK_PLAN.md
+# Binaries will be output to the release/ directory:
+# release/DeltaFTP Setup 1.0.0.exe
+# release/DeltaFTP 1.0.0.exe
 ```
 
 ---
 
-## 🔧 Developer Commands
+## 🔒 Security & Privacy
 
-- `npm run start`: Runs the production server (serves both API and compiled React client on `http://0.0.0.0:5000`).
-- `npm run server`: Runs backend with hot-reload (`node --watch`).
-- `npm run client`: Runs the frontend in Vite dev mode on `http://localhost:3000` (proxies `/api` to port 5000).
-- `npm run build`: Rebuilds the production React bundle into `client/dist`.
+DeltaFTP is strictly a **Local Area Network (LAN) Hub**:
+- **Zero Cloud Uploads:** No file data ever leaves your local Wi-Fi router.
+- **No Third-Party Analytics:** DeltaFTP does not contain telemetry, tracking pixels, or external tracking scripts.
+- **Local Credential Storage:** Saved FTP credentials remain stored locally on your machine in `%APPDATA%\DeltaFTP\data\devices.json`.
 
 ---
 
-## 🔒 Security Note
-DeltaFTP operates on your private Local Area Network (Wi-Fi / Hotspot). When saving credentials in the vault, they are kept locally in `server/data/devices.json` and never transmitted to any external cloud or third-party servers.
+## 👤 Author & Ownership Notice
+
+**DeltaFTP** was designed, architected, and engineered by **Dhruv Itwala**.
+
+- **Author & Creator:** Dhruv Itwala
+- **Contact:** `dhruv@itwala.dev`
+- **Ownership Signature:** `DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7`
+- **Copyright:** Copyright © 2026 Dhruv Itwala. All Rights Reserved.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+All original architecture, core brand naming, and landing page designs are the intellectual property of **Dhruv Itwala**.

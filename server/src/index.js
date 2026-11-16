@@ -31,6 +31,56 @@ const upload = multer({ dest: uploadDir });
 app.use(cors());
 app.use(express.json());
 
+// Ownership & Creator Metadata Headers for Dhruv Itwala
+app.use((req, res, next) => {
+  res.setHeader('X-Author', 'Dhruv Itwala');
+  res.setHeader('X-Owner', 'Dhruv Itwala');
+  res.setHeader('X-Creator', 'Dhruv Itwala');
+  res.setHeader('X-Powered-By', 'DeltaFTP - Engineered by Dhruv Itwala');
+  res.setHeader('X-DeltaFTP-Signature', 'DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7');
+  next();
+});
+
+// App Info & Creator Verification endpoint
+app.get('/api/info', (req, res) => {
+  res.json({
+    app: 'DeltaFTP',
+    version: '1.0.0',
+    tagline: 'Cross-Device LAN FTP Hub & Auto-Scanner',
+    author: 'Dhruv Itwala',
+    owner: 'Dhruv Itwala',
+    signature: 'DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7',
+    copyright: '© 2026 Dhruv Itwala. All Rights Reserved.',
+    builtWith: ['React', 'Node.js', 'Express', 'TailwindCSS', 'Electron', 'basic-ftp']
+  });
+});
+
+// Direct Executable Download Endpoints
+const releaseDir = path.join(__dirname, '..', '..', 'release');
+
+app.get('/download/installer', (req, res) => {
+  const filePath = path.join(releaseDir, 'DeltaFTP Setup 1.0.0.exe');
+  if (fs.existsSync(filePath)) {
+    return res.download(filePath, 'DeltaFTP Setup 1.0.0.exe');
+  }
+  res.status(404).send('Installer file not found on server.');
+});
+
+app.get('/download/portable', (req, res) => {
+  const filePath = path.join(releaseDir, 'DeltaFTP 1.0.0.exe');
+  if (fs.existsSync(filePath)) {
+    return res.download(filePath, 'DeltaFTP 1.0.0.exe');
+  }
+  res.status(404).send('Portable executable not found on server.');
+});
+
+// Serve animated product landing page at /landing
+const landingDir = path.join(__dirname, '..', '..', 'landing');
+if (fs.existsSync(landingDir)) {
+  app.use('/landing', express.static(landingDir));
+}
+app.get('/showcase', (req, res) => res.redirect('/landing'));
+
 // ==========================================
 // 1. Network & Subnet Discovery Routes
 // ==========================================
