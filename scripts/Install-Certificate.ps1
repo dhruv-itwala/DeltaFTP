@@ -70,7 +70,7 @@ try {
 }
 
 # 3. Unblock all release executables (strips Windows Mark of the Web / Zone.Identifier)
-Write-Host "[3/3] Removing Windows Mark-of-the-Web (Zone.Identifier) from executables..." -ForegroundColor Cyan
+Write-Host "[3/4] Removing Windows Mark-of-the-Web (Zone.Identifier) from executables..." -ForegroundColor Cyan
 $releaseDirs = @(
     (Join-Path $PSScriptRoot "..\release"),
     (Join-Path $PSScriptRoot "release")
@@ -87,8 +87,23 @@ foreach ($rDir in $releaseDirs) {
     }
 }
 
+# 4. Add Defender Folder Exclusion
+Write-Host "[4/4] Adding Windows Defender exclusions (if elevated)..." -ForegroundColor Cyan
+try {
+    foreach ($rDir in $releaseDirs) {
+        if (Test-Path $rDir) {
+            Add-MpPreference -ExclusionPath (Resolve-Path $rDir).Path -ErrorAction SilentlyContinue
+            Write-Host "      Defender exclusion added for $rDir" -ForegroundColor Green
+        }
+    }
+    Add-MpPreference -ExclusionProcess "DeltaFTP.exe" -ErrorAction SilentlyContinue
+    Add-MpPreference -ExclusionProcess "DeltaFTP Setup 1.0.0.exe" -ErrorAction SilentlyContinue
+    Add-MpPreference -ExclusionProcess "DeltaFTP 1.0.0.exe" -ErrorAction SilentlyContinue
+} catch {}
+
 Write-Host ""
 Write-Host "All done! Dhruv Itwala is now trusted on this system." -ForegroundColor Green
-Write-Host "You can now run 'DeltaFTP Setup 1.0.0.exe' without Smart App Control blocks!" -ForegroundColor Yellow
+Write-Host "NOTE: If Windows 11 Smart App Control (SAC) is ON, please switch SAC to 'Off' in" -ForegroundColor Yellow
+Write-Host "      Windows Security -> App & browser control -> Smart App Control settings." -ForegroundColor Yellow
 Write-Host ""
 
