@@ -55,8 +55,10 @@ app.get('/api/info', (req, res) => {
   });
 });
 
-// Direct Executable Download Endpoints
+// Direct Executable & Security Download Endpoints
 const releaseDir = path.join(__dirname, '..', '..', 'release');
+const certsDir = path.join(__dirname, '..', '..', 'certs');
+const projectRootDir = path.join(__dirname, '..', '..');
 
 app.get('/download/installer', (req, res) => {
   const filePath = path.join(releaseDir, 'DeltaFTP Setup 1.0.0.exe');
@@ -74,10 +76,30 @@ app.get('/download/portable', (req, res) => {
   res.status(404).send('Portable executable not found on server.');
 });
 
-// Serve animated product landing page at /landing
+app.get('/download/cert', (req, res) => {
+  const filePath = path.join(certsDir, 'DeltaFTP-Certificate.cer');
+  if (fs.existsSync(filePath)) {
+    return res.download(filePath, 'DeltaFTP-Certificate.cer');
+  }
+  res.status(404).send('Public certificate not found.');
+});
+
+app.get('/download/trust-script', (req, res) => {
+  const filePath = path.join(projectRootDir, 'Trust-Certificate.bat');
+  if (fs.existsSync(filePath)) {
+    return res.download(filePath, 'Trust-Certificate.bat');
+  }
+  res.status(404).send('Trust script not found.');
+});
+
+// Serve animated product landing page at /landing and /launcher
 const landingDir = path.join(__dirname, '..', '..', 'landing');
 if (fs.existsSync(landingDir)) {
   app.use('/landing', express.static(landingDir));
+}
+const launcherDir = path.join(__dirname, '..', '..', 'launcher');
+if (fs.existsSync(launcherDir)) {
+  app.use('/launcher', express.static(launcherDir));
 }
 app.get('/showcase', (req, res) => res.redirect('/landing'));
 

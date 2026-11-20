@@ -29,7 +29,34 @@
     <title>DeltaFTP — Cross-Device LAN FTP Hub</title>
   </head>
   <body class="bg-slate-50 text-slate-900 min-h-screen selection:bg-indigo-100 selection:text-indigo-900 antialiased font-sans" data-author="Dhruv Itwala">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Instant Startup Splash Skeleton (disappears the millisecond React hydrates) -->
+      <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
+        <div style="position: relative; width: 64px; height: 64px; margin-bottom: 20px;">
+          <div style="position: absolute; inset: -4px; border-radius: 18px; background: linear-gradient(135deg, #4f46e5, #06b6d4); opacity: 0.2; filter: blur(6px);"></div>
+          <div style="position: relative; width: 100%; height: 100%; border-radius: 16px; background: linear-gradient(135deg, #4f46e5, #0284c7); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+              <path d="m8 17 4-4 4 4" />
+              <path d="M12 13v9" />
+            </svg>
+          </div>
+        </div>
+        <div style="font-size: 20px; font-weight: 700; letter-spacing: -0.025em; color: #0f172a; margin-bottom: 6px;">DeltaFTP Hub</div>
+        <div style="font-size: 13px; font-weight: 500; color: #64748b; margin-bottom: 22px;">Fast Local Cross-Device Hub</div>
+        <div style="width: 140px; height: 4px; background: #e2e8f0; border-radius: 9999px; overflow: hidden; position: relative;">
+          <div style="position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: #4f46e5; border-radius: 9999px; animation: splashSlide 1.2s infinite ease-in-out;"></div>
+        </div>
+        <div style="font-size: 11px; font-weight: 500; color: #94a3b8; margin-top: 24px;">Engineered by Dhruv Itwala</div>
+      </div>
+      <style>
+        @keyframes splashSlide {
+          0% { left: -45%; width: 45%; }
+          50% { left: 40%; width: 55%; }
+          100% { left: 100%; width: 45%; }
+        }
+      </style>
+    </div>
     <script>
       window.__DELTAFTP_METADATA__ = Object.freeze({
         author: "Dhruv Itwala",

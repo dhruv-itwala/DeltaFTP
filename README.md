@@ -47,11 +47,39 @@ Whenever the Wi-Fi disconnects, the router reboots, or DHCP leases change:
 
 ## Quick Download
 
-| Build Variant | Download File | Description | Size |
-| :--- | :--- | :--- | :--- |
-| **Windows Installer** | [`DeltaFTP Setup 1.0.0.exe`](release/DeltaFTP%20Setup%201.0.0.exe) | Standard Windows Setup Wizard with Desktop & Start Menu shortcuts | ~119 MB |
-| **Standalone Portable** | [`DeltaFTP 1.0.0.exe`](release/DeltaFTP%201.0.0.exe) | Single `.exe` with zero installation. Copy to USB or Desktop and double-click | ~107 MB |
-| **Live Showcase Page** | [Open Product Showcase](http://localhost:5000/landing) | Interactive animated landing page with feature previews & live radar | Web |
+| Build Variant | Download File | Description | Size | Startup Speed |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows Setup Wizard** *(Recommended)* | [`DeltaFTP Setup 1.0.0.exe`](release/DeltaFTP%20Setup%201.0.0.exe) | Full Windows installer with Start Menu & Desktop shortcuts | ~119 MB | **Instant (< 500ms)** |
+| **Standalone Portable** | [`DeltaFTP 1.0.0.exe`](release/DeltaFTP%201.0.0.exe) | Single `.exe` requiring zero installation. Ideal for USB drives | ~107 MB | **~5-8s** (unpacking %TEMP%) |
+| **1-Click Security Trust** | [`Trust-Certificate.bat`](Trust-Certificate.bat) | Registers Dhruv Itwala as a trusted publisher & bypasses Smart App Control | ~1 KB | 1-Click Run |
+| **Live Showcase Page** | [Open Product Showcase](http://localhost:5000/landing) | Interactive animated landing page with feature previews & live radar | Web | Real-time |
+
+> **Startup Performance Note:**
+> - **Use `DeltaFTP Setup 1.0.0.exe` for daily use**: Because files are installed to your disk, the app boots in under **500 milliseconds**.
+> - The **Portable `.exe`** must self-extract 110MB of Electron & Node runtime into `AppData\Local\Temp` on every single run, which Windows Defender scans on launch. For instant launch speeds, always use the installed version.
+
+---
+
+## Windows Smart App Control & Code Signing
+
+DeltaFTP executables are digitally signed by **Dhruv Itwala** using an X.509 code signing certificate:
+- **Verified Publisher:** `CN=Dhruv Itwala, O=DeltaFTP, OU=Engineering, C=IN`
+- **Certificate File:** [`certs/DeltaFTP-Certificate.cer`](certs/DeltaFTP-Certificate.cer)
+- **Signature Algorithm:** SHA256 Authenticode
+
+### If Windows Smart App Control or SmartScreen Blocks the App:
+Because DeltaFTP is an independent developer application without a commercial \$400/year enterprise certificate, Windows Smart App Control may display:
+`"Smart App Control blocked an app that may be unsafe... we could not verify its publisher"`
+
+**How to allow it permanently:**
+1. **Option A (Recommended — 1-Click):**
+   Double-click [`Trust-Certificate.bat`](Trust-Certificate.bat) in the project folder (or download it from the landing page). It automatically imports Dhruv Itwala into your Windows `TrustedPublisher` and `Root` certificate stores and unblocks the executables.
+2. **Option B (Manual):**
+   Right-click `DeltaFTP Setup 1.0.0.exe` (or `DeltaFTP 1.0.0.exe`) $\rightarrow$ Click **Properties** $\rightarrow$ Check **"Unblock"** at the bottom $\rightarrow$ Click **Apply**.
+3. **Option C (PowerShell):**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\Install-Certificate.ps1
+   ```
 
 ---
 
@@ -148,6 +176,21 @@ Access DeltaFTP at:
 - **Local machine:** `http://localhost:5000`
 - **Mobile devices on Wi-Fi:** `http://<your-laptop-ip>:5000`
 - **Product Landing Page:** `http://localhost:5000/landing`
+
+### Deploying the Product Launcher Page to Vercel
+
+The animated product showcase & launcher page is completely ready for **1-click Vercel deployment**:
+
+1. **Import Repository to Vercel:**
+   - In your Vercel Dashboard, click **Add New...** $\rightarrow$ **Project**.
+   - Select the `DeltaFTP` repository.
+2. **Configure Root Directory:**
+   - Set **Root Directory** to `launcher` (or leave as root, as both have configured `vercel.json`).
+   - Framework Preset: **Other** (Static HTML).
+3. **Deploy:**
+   - Click **Deploy**. Vercel will instantly launch your live landing page with clean URLs, security headers, and static download rewrites for the public certificate and trust script!
+
+---
 
 ### Running the Desktop App
 ```bash

@@ -72,7 +72,18 @@
           ]
         }
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "cscLink": "certs/DeltaFTP-CodeSign.pfx",
+      "cscKeyPassword": "DeltaFTP2026!",
+      "signtoolOptions": {
+        "certificateFile": "certs/DeltaFTP-CodeSign.pfx",
+        "certificatePassword": "DeltaFTP2026!",
+        "publisherName": "Dhruv Itwala",
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "sign": "./scripts/sign.js"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -81,7 +92,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "DeltaFTP",
-      "uninstallDisplayName": "DeltaFTP - Cross-Device LAN FTP Hub"
+      "uninstallDisplayName": "DeltaFTP - Cross-Device LAN FTP Hub",
+      "runAfterFinish": true
     }
   }
 }

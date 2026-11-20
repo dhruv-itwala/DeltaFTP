@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "name": "deltaftp-launcher",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "X-XSS-Protection", "value": "1; mode=block" },
+        { "key": "X-Author", "value": "Dhruv Itwala" },
+        { "key": "X-Owner", "value": "Dhruv Itwala" },
+        { "key": "X-Creator", "value": "Dhruv Itwala" },
+        { "key": "X-DeltaFTP-Signature", "value": "DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/download/cert", "destination": "/DeltaFTP-Certificate.cer" },
+    { "source": "/download/trust-script", "destination": "/Trust-Certificate.bat" },
+    { "source": "/showcase", "destination": "/index.html" },
+    { "source": "/landing", "destination": "/index.html" },
+    { "source": "/launcher", "destination": "/index.html" }
+  ]
+}
+

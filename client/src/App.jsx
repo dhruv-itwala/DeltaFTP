@@ -151,25 +151,50 @@ export default function App() {
     localStorage.setItem('deltaftp_ports', newVal);
   };
 
-  // Initial load
+  // Initial load: fast cached restore + deferred background subnet scan
   useEffect(() => {
     loadInitialData();
   }, []);
 
   const loadInitialData = async () => {
     try {
-      const net = await getNetworkInfo();
-      setNetworkInfo(net);
+      // 1. Immediately restore cached servers from previous session for 0ms delay
+      try {
+        const cached = localStorage.getItem('deltaftp_cached_servers');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setDiscoveredServers(parsed);
+          }
+        }
+      } catch (e) {}
 
-      const devs = await getSavedDevices();
-      setSavedDevices(devs);
+      // 2. Fetch network info and saved credentials concurrently
+      const [net, devs] = await Promise.all([
+        getNetworkInfo().catch(() => null),
+        getSavedDevices().catch(() => [])
+      ]);
+      
+      if (net) setNetworkInfo(net);
+      if (devs) setSavedDevices(devs);
 
-      // Perform initial quick scan including port 2026
-      handleScan(net?.primary?.subnetPrefix);
+      // 3. Defer subnet scan slightly so initial UI renders at 60fps with zero socket lag
+      setTimeout(() => {
+        handleScan(net?.primary?.subnetPrefix);
+      }, 700);
     } catch (err) {
       console.error('Error loading initial data:', err);
     }
   };
+
+  // Cache discovered servers for instant restore on subsequent reloads
+  useEffect(() => {
+    try {
+      if (discoveredServers && discoveredServers.length > 0) {
+        localStorage.setItem('deltaftp_cached_servers', JSON.stringify(discoveredServers));
+      }
+    } catch (e) {}
+  }, [discoveredServers]);
 
   const refreshSavedDevices = async () => {
     try {

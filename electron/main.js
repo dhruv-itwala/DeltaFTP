@@ -2,6 +2,13 @@ const { app, BrowserWindow, Tray, Menu, shell, Notification, clipboard } = requi
 const path = require('path');
 const { startServer } = require('../server/src/index');
 
+// High-Performance Engine Flags for Rapid Cold-Startup
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('high-dpi-support', '1');
+
 let mainWindow = null;
 let tray = null;
 let serverInstance = null;
@@ -66,8 +73,17 @@ function createWindow() {
   mainWindow.loadURL(appUrl);
 
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+    }
   });
+
+  // Fast-start fallback: show window within 600ms even if Chromium lags behind
+  setTimeout(() => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      mainWindow.show();
+    }
+  }, 600);
 
   // Handle close: minimize to tray instead of abruptly closing,
   // so mobile phones can continue transferring files in the background!
