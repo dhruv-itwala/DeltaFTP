@@ -74,10 +74,8 @@
       ],
       "icon": "assets/icon.png",
       "cscLink": "certs/DeltaFTP-CodeSign.pfx",
-      "cscKeyPassword": "DeltaFTP2026!",
       "signtoolOptions": {
         "certificateFile": "certs/DeltaFTP-CodeSign.pfx",
-        "certificatePassword": "DeltaFTP2026!",
         "publisherName": "Dhruv Itwala",
         "signingHashAlgorithms": [
           "sha256"

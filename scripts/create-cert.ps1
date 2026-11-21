@@ -44,9 +44,10 @@ $cert = $req.CreateSelfSigned($notBefore, $notAfter)
 
 Write-Host "HasPrivateKey: $($cert.HasPrivateKey)" -ForegroundColor Cyan
 
-# Export PFX with password "DeltaFTP2026!"
+# Export PFX with secure environment password or default
+$certPass = if ($env:CSC_KEY_PASSWORD) { $env:CSC_KEY_PASSWORD } elseif ($env:CERT_PASSWORD) { $env:CERT_PASSWORD } else { "" }
 $pfxContentType = [System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx
-$pfxBytes = $cert.Export($pfxContentType, "DeltaFTP2026!")
+$pfxBytes = $cert.Export($pfxContentType, $certPass)
 [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
 Write-Host "Exported PFX: $pfxPath" -ForegroundColor Green
 

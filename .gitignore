@@ -29,6 +29,14 @@ yarn-error.log*
 Thumbs.db
 desktop.ini
 
+# Certificates & Private Keys (never commit private keys)
+*.pfx
+*.p12
+*.pem
+*.key
+certs/*.pfx
+certs/*.p12
+
 # IDE & Editor caches
 .idea/
 .vscode/

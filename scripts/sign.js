@@ -7,7 +7,7 @@ const path = require('path');
 exports.default = async function(configuration) {
   const filePath = configuration.path;
   const pfxPath = path.resolve(__dirname, '../certs/DeltaFTP-CodeSign.pfx');
-  const password = 'DeltaFTP2026!';
+  const password = process.env.CSC_KEY_PASSWORD || process.env.CERT_PASSWORD || '';
 
   console.log(`[DeltaFTP Signer] Signing: ${filePath}`);
 
