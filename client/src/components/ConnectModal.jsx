@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Key, Check, AlertCircle, Loader2, Save, ArrowRight } from 'lucide-react';
+import { X, Key, Check, AlertCircle, Loader2, Save, ArrowRight, Server, HardDrive } from 'lucide-react';
 import { testFtpConnection, saveDevice } from '../api/client';
 
 export default function ConnectModal({ 
@@ -12,6 +12,7 @@ export default function ConnectModal({
 }) {
   if (!isOpen) return null;
 
+  const [mode, setMode] = useState('ftp'); // 'ftp' or 'unc'
   const [host, setHost] = useState('');
   const [port, setPort] = useState(2026);
   const [label, setLabel] = useState('');
@@ -26,37 +27,67 @@ export default function ConnectModal({
 
   const isBusy = testing || saving || connecting;
 
+  const isUncPath = (val) => {
+    if (!val || typeof val !== 'string') return false;
+    const t = val.trim();
+    return t.startsWith('\\\\') || t.startsWith('//') || /^[a-zA-Z]:[\\/]/.test(t);
+  };
+
   useEffect(() => {
     const creds = initialCredentials || server?.savedDevice;
     if (server) {
-      setHost(server.ip || creds?.lastIp || '');
+      const h = server.ip || creds?.lastIp || '';
+      setHost(h);
       setPort(server.port || creds?.lastPort || 2026);
       setLabel(creds?.label || server.detectedName || '');
       setUser(creds?.username !== undefined ? creds.username : 'anonymous');
       setPassword(creds?.password || '');
+      setMode(isUncPath(h) ? 'unc' : 'ftp');
     } else if (creds) {
-      setHost(creds.lastIp || '');
+      const h = creds.lastIp || '';
+      setHost(h);
       setPort(creds.lastPort || 2026);
       setLabel(creds.label || '');
       setUser(creds.username !== undefined ? creds.username : 'anonymous');
       setPassword(creds.password || '');
+      setMode(isUncPath(h) ? 'unc' : 'ftp');
     } else {
       setHost('');
       setPort(2026);
       setLabel('');
       setUser('anonymous');
       setPassword('');
+      setMode('ftp');
     }
     setTestStatus(null);
   }, [server, initialCredentials, isOpen]);
+
+  // Handle host change with auto-mode detection
+  const handleHostChange = (val) => {
+    setHost(val);
+    if (isUncPath(val)) {
+      setMode('unc');
+      if (!label) {
+        // Suggest clean label based on UNC share name (e.g. \\Vidya\_Shared_Drive -> Vidya _Shared_Drive)
+        const parts = val.trim().split(/[\\/]+/).filter(Boolean);
+        if (parts.length > 0) {
+          setLabel(parts.join(' '));
+        }
+      }
+    }
+  };
 
   const handleTest = async () => {
     if (isBusy || !host) return;
     setTesting(true);
     setTestStatus(null);
     try {
-      await testFtpConnection({ host, port: Number(port), user, password });
-      setTestStatus({ success: true, msg: 'Connected successfully to FTP server!' });
+      const effectivePort = mode === 'unc' ? 445 : Number(port) || 2026;
+      const res = await testFtpConnection({ host: host.trim(), port: effectivePort, user, password });
+      setTestStatus({ 
+        success: true, 
+        msg: res?.message || (mode === 'unc' ? 'Windows Shared Folder is accessible!' : 'Connected successfully to FTP server!') 
+      });
     } catch (err) {
       setTestStatus({ 
         success: false, 
@@ -69,21 +100,23 @@ export default function ConnectModal({
 
   const handleSaveOnly = async () => {
     if (isBusy || !host) {
-      setTestStatus({ success: false, msg: 'Server IP is required to save credentials' });
+      setTestStatus({ success: false, msg: 'Path or IP is required to save credentials' });
       return;
     }
     setSaving(true);
     setTestStatus(null);
     try {
+      const effectivePort = mode === 'unc' ? 445 : Number(port) || 2026;
       const saved = await saveDevice({
-        label: label || `${host}:${port}`,
+        label: label || `${host.trim()}${mode === 'unc' ? '' : `:${effectivePort}`}`,
         username: user,
         password: password,
-        lastIp: host,
-        lastPort: Number(port),
-        bannerSignature: server?.banner ? server.banner.slice(0, 30) : ''
+        lastIp: host.trim(),
+        lastPort: effectivePort,
+        bannerSignature: server?.banner ? server.banner.slice(0, 30) : '',
+        isWindowsShare: mode === 'unc'
       });
-      setTestStatus({ success: true, msg: 'Credentials saved to Vault successfully!' });
+      setTestStatus({ success: true, msg: 'Saved to Device Vault successfully!' });
       if (onDeviceSaved) onDeviceSaved(saved);
     } catch (err) {
       setTestStatus({ success: false, msg: 'Failed to save: ' + (err.response?.data?.error || err.message) });
@@ -97,18 +130,25 @@ export default function ConnectModal({
     if (isBusy || !host) return;
     setConnecting(true);
 
-    const creds = { host, port: Number(port), user, password };
+    const effectivePort = mode === 'unc' ? 445 : Number(port) || 2026;
+    const creds = { 
+      host: host.trim(), 
+      port: effectivePort, 
+      user, 
+      password,
+      isWindowsShare: mode === 'unc'
+    };
 
     try {
-      // If remember is checked, save into device vault
       if (remember) {
         const saved = await saveDevice({
-          label: label || `${host}:${port}`,
+          label: label || `${host.trim()}${mode === 'unc' ? '' : `:${effectivePort}`}`,
           username: user,
           password: password,
-          lastIp: host,
-          lastPort: Number(port),
-          bannerSignature: server?.banner ? server.banner.slice(0, 30) : ''
+          lastIp: host.trim(),
+          lastPort: effectivePort,
+          bannerSignature: server?.banner ? server.banner.slice(0, 30) : '',
+          isWindowsShare: mode === 'unc'
         });
         if (onDeviceSaved) onDeviceSaved(saved);
       }
@@ -133,14 +173,14 @@ export default function ConnectModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/60">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/60">
-              <Key className="w-5 h-5" />
+              {mode === 'unc' ? <HardDrive className="w-5 h-5" /> : <Server className="w-5 h-5" />}
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-sm">
-                Connect to FTP Server
+                {mode === 'unc' ? 'Connect Windows Shared Drive' : 'Connect to FTP Server'}
               </h3>
               <p className="text-xs text-slate-500 font-mono">
-                {host ? `${host}:${port}` : 'Direct connection'}
+                {host ? host : (mode === 'unc' ? '\\\\Computer\\ShareName' : 'IP or Computer Hostname')}
               </p>
             </div>
           </div>
@@ -153,74 +193,129 @@ export default function ConnectModal({
           </button>
         </div>
 
+        {/* Mode Selector Tabs */}
+        <div className="px-6 pt-4 pb-1">
+          <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => { setMode('ftp'); if (mode === 'unc' && host.startsWith('\\')) setHost(''); }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                mode === 'ftp'
+                  ? 'bg-white text-indigo-600 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Server className="w-3.5 h-3.5" />
+              <span>FTP Server / Phone</span>
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => { setMode('unc'); if (!host) setHost('\\\\'); }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                mode === 'unc'
+                  ? 'bg-white text-indigo-600 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              <span>Windows Shared Folder</span>
+            </button>
+          </div>
+        </div>
+
         {/* Form Body */}
         <form onSubmit={handleConnect} className="p-6 space-y-4">
           
-          {/* Host & Port */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
+          {/* Target Host or UNC Path */}
+          {mode === 'unc' ? (
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Server IP Address
+                Windows Shared Drive / UNC Path
               </label>
               <input
                 type="text"
                 required
                 disabled={isBusy}
                 value={host}
-                onChange={(e) => setHost(e.target.value)}
-                placeholder="192.168.0.xx"
+                onChange={(e) => handleHostChange(e.target.value)}
+                placeholder="\\Vidya\_Shared_Drive or \\Computer\Share"
                 className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none transition-colors disabled:opacity-50"
               />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Examples: <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700">\\Vidya\_Shared_Drive</code>, <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700">\\DESKTOP-PC\Shared</code>, or <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700">D:\SharedFolder</code>
+              </p>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Port
-              </label>
-              <input
-                type="number"
-                required
-                disabled={isBusy}
-                value={port}
-                onChange={(e) => setPort(e.target.value)}
-                placeholder="2026"
-                className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none transition-colors disabled:opacity-50"
-              />
+          ) : (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Server IP or Hostname
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={isBusy}
+                  value={host}
+                  onChange={(e) => handleHostChange(e.target.value)}
+                  placeholder="192.168.0.xx or Vidya"
+                  className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none transition-colors disabled:opacity-50"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Accepts IP or Computer Name (e.g. <span className="font-mono text-slate-600">Vidya</span>, <span className="font-mono text-slate-600">vidya.local</span>)
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Port
+                </label>
+                <input
+                  type="number"
+                  required
+                  disabled={isBusy}
+                  value={port}
+                  onChange={(e) => setPort(e.target.value)}
+                  placeholder="2026"
+                  className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none transition-colors disabled:opacity-50"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Friendly Label */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Device Name / Nickname
+              Device or Share Nickname
             </label>
             <input
               type="text"
               disabled={isBusy}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Pixel 7, Work Laptop, Living Room Phone"
+              placeholder={mode === 'unc' ? 'e.g. Vidya Shared Drive, Office Shared Folders' : 'e.g. Xiaomi POCO, Samsung Galaxy, Work Laptop'}
               className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none transition-colors disabled:opacity-50"
             />
           </div>
 
-          {/* Credentials */}
+          {/* Credentials (optional for Windows Share if guest/SSO allowed) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Username / ID
+                Username {mode === 'unc' ? '(Optional)' : ''}
               </label>
               <input
                 type="text"
                 disabled={isBusy}
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
-                placeholder="anonymous"
+                placeholder={mode === 'unc' ? 'Current Windows User' : 'anonymous'}
                 className="w-full bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none font-mono transition-colors disabled:opacity-50"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Password
+                Password {mode === 'unc' ? '(Optional)' : ''}
               </label>
               <input
                 type="password"
@@ -244,7 +339,7 @@ export default function ConnectModal({
               className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-50"
             />
             <label htmlFor="rememberVault" className="text-xs text-slate-700 cursor-pointer select-none font-medium">
-              Save in Credential Vault (auto-connects when Wi-Fi IP changes)
+              Save in Credential Vault for 1-Click Connect
             </label>
           </div>
 

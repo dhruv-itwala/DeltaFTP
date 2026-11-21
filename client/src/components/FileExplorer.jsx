@@ -266,11 +266,15 @@ export default function FileExplorer({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-slate-900 text-base">
-                Connected: {credentials.host}:{credentials.port}
+              <h2 className="font-bold text-slate-900 text-base font-mono">
+                {credentials.host.startsWith('\\') || credentials.host.startsWith('//') || credentials.isWindowsShare
+                  ? credentials.host
+                  : `${credentials.host}:${credentials.port}`}
               </h2>
               <span className="text-[11px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">
-                Online
+                {credentials.host.startsWith('\\') || credentials.host.startsWith('//') || credentials.isWindowsShare
+                  ? 'Windows Share'
+                  : 'FTP Online'}
               </span>
             </div>
             <p className="text-xs text-slate-500">

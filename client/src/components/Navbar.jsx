@@ -9,6 +9,7 @@ import {
   LogOut, 
   QrCode, 
   Smartphone, 
+  HardDrive,
   Columns, 
   X,
   Download
@@ -131,15 +132,15 @@ export default function Navbar({
             <span className="hidden sm:inline">Vault</span>
           </button>
 
-          {/* Direct IP Connect */}
+          {/* Direct Connect (IP, Hostname or Windows Share) */}
           <button
             onClick={onOpenManualConnect}
             disabled={isScanning}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-2xs transition-colors disabled:opacity-50"
-            title="Connect directly to IP"
+            title="Connect directly to IP, Computer Name, or Windows Shared Drive"
           >
-            <PlusCircle className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden sm:inline">Direct IP</span>
+            <PlusCircle className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="hidden sm:inline">Connect</span>
           </button>
 
           {/* Scan Wi-Fi Button */}
@@ -179,6 +180,8 @@ export default function Navbar({
 
             {sessions.map((session) => {
               const isActive = session.id === activeSessionId;
+              const isShare = session.credentials?.isWindowsShare || 
+                (typeof session.credentials?.host === 'string' && (session.credentials.host.startsWith('\\') || session.credentials.host.startsWith('//')));
               return (
                 <div
                   key={session.id}
@@ -189,9 +192,13 @@ export default function Navbar({
                       : 'text-slate-600 hover:bg-slate-200/60'
                   }`}
                 >
-                  <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
+                  {isShare ? (
+                    <HardDrive className="w-3.5 h-3.5 text-indigo-600" />
+                  ) : (
+                    <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
+                  )}
                   <span className="font-mono">
-                    {session.label || `${session.credentials.host}:${session.credentials.port}`}
+                    {session.label || (isShare ? session.credentials.host : `${session.credentials.host}:${session.credentials.port}`)}
                   </span>
                   <button
                     onClick={(e) => {
