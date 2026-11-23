@@ -1,5 +1,5 @@
 // api/download.js - Vercel Serverless Function
-export default function handler(req, res) {
+module.exports = function handler(req, res) {
   const file = (req.query.file || req.query.type || '').toString().toLowerCase();
   const GITHUB_RELEASE_BASE = process.env.DELTAFTP_RELEASE_BASE_URL || 'https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download';
   const GITHUB_RELEASES_PAGE = 'https://github.com/dhruv-itwala/DeltaFTP/releases';
@@ -72,5 +72,4 @@ export default function handler(req, res) {
       sourceRepo: 'https://github.com/dhruv-itwala/DeltaFTP'
     }
   });
-}
-
+};
