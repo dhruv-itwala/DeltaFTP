@@ -22,6 +22,7 @@ Get-ChildItem ".gsd/phases/{N}/*-PLAN.md"
 ## 2. Extract Assumptions
 
 Scan plans for:
+
 - Technology choices without justification
 - Implied dependencies
 - Expected behaviors not verified
@@ -32,13 +33,13 @@ Scan plans for:
 
 ## 3. Categorize Assumptions
 
-| Category | Risk Level |
-|----------|------------|
-| Technical | API exists, library works, syntax correct |
-| Integration | Services compatible, auth works |
-| Scope | Feature boundaries, what's excluded |
-| Performance | Will handle load, fast enough |
-| Timeline | Estimates accurate |
+| Category    | Risk Level                                |
+| ----------- | ----------------------------------------- |
+| Technical   | API exists, library works, syntax correct |
+| Integration | Services compatible, auth works           |
+| Scope       | Feature boundaries, what's excluded       |
+| Performance | Will handle load, fast enough             |
+| Timeline    | Estimates accurate                        |
 
 ---
 
@@ -50,14 +51,14 @@ Scan plans for:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 TECHNICAL
-🟡 {assumption 1} — Validate before execution
-🟢 {assumption 2} — Low risk
+🟡 {assumption 1} - Validate before execution
+🟢 {assumption 2} - Low risk
 
 INTEGRATION
-🔴 {assumption 3} — High risk, verify first
+🔴 {assumption 3} - High risk, verify first
 
 SCOPE
-🟡 {assumption 4} — Confirm with user
+🟡 {assumption 4} - Confirm with user
 
 ───────────────────────────────────────────────────────
 
@@ -75,6 +76,7 @@ SCOPE
 ## 5. Offer Validation
 
 Ask if user wants to:
+
 - Validate specific assumptions now
 - Add to TODO.md for later
 - Accept and proceed

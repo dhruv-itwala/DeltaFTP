@@ -57,6 +57,7 @@ NEXT STEPS (from last session)
 ## 3. Load Recent Journal
 
 Show last entry from `.gsd/JOURNAL.md`:
+
 - What was accomplished
 - Handoff notes
 - Any issues encountered
@@ -71,6 +72,7 @@ git status --porcelain
 ```
 
 **If changes found:**
+
 ```
 ⚠️ UNCOMMITTED CHANGES DETECTED
 
@@ -85,6 +87,7 @@ Review before proceeding.
 ## 5. Update State
 
 Mark session as active in `.gsd/STATE.md`:
+
 ```markdown
 **Status**: Active (resumed {timestamp})
 ```
@@ -101,10 +104,10 @@ Mark session as active in `.gsd/STATE.md`:
 Suggested action based on state:
 
 {One of:}
-• /execute {N} — Continue phase execution
-• /verify {N} — Verify completed phase
-• /plan {N} — Create plans for phase
-• /progress — See full roadmap status
+• /execute {N} - Continue phase execution
+• /verify {N} - Verify completed phase
+• /plan {N} - Create plans for phase
+• /progress - See full roadmap status
 
 ───────────────────────────────────────────────────────
 
@@ -122,10 +125,10 @@ Time to solve this with fresh eyes.
 <fresh_context_advantage>
 A resumed session has advantages:
 
-1. **No accumulated confusion** — You see the problem clearly
-2. **Documented failures** — You know what NOT to try
-3. **Hypothesis preserved** — Pick up where logic left off
-4. **Full context budget** — 200k tokens of fresh capacity
+1. **No accumulated confusion** - You see the problem clearly
+2. **Documented failures** - You know what NOT to try
+3. **Hypothesis preserved** - Pick up where logic left off
+4. **Full context budget** - 200k tokens of fresh capacity
 
 Often the first thing a fresh context sees is the obvious solution that a tired context missed.
 </fresh_context_advantage>

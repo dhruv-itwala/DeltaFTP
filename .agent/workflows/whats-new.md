@@ -26,7 +26,7 @@ Display the latest version(s) from CHANGELOG.md:
  GSD ► WHAT'S NEW
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-VERSION 1.2.0 — 2026-01-17
+VERSION 1.2.0 - 2026-01-17
 ══════════════════════════
 
 🌍 CROSS-PLATFORM SUPPORT
@@ -37,7 +37,7 @@ VERSION 1.2.0 — 2026-01-17
 
 ───────────────────────────────────────────────────────
 
-VERSION 1.1.0 — 2026-01-17
+VERSION 1.1.0 - 2026-01-17
 ══════════════════════════
 
 📚 TEMPLATE PARITY & EXAMPLES
@@ -49,7 +49,7 @@ VERSION 1.1.0 — 2026-01-17
 
 ───────────────────────────────────────────────────────
 
-VERSION 1.0.0 — 2026-01-17
+VERSION 1.0.0 - 2026-01-17
 ══════════════════════════
 
 🎉 INITIAL RELEASE
@@ -72,9 +72,10 @@ Full port of GSD methodology to Google Antigravity.
 ## Related
 
 ### Workflows
-| Command | Relationship |
-|---------|--------------|
+
+| Command   | Relationship                 |
+| --------- | ---------------------------- |
 | `/update` | Update GSD to latest version |
-| `/help` | List all commands |
+| `/help`   | List all commands            |
 
 </related>

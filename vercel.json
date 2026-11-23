@@ -15,14 +15,68 @@
         { "key": "X-Creator", "value": "Dhruv Itwala" },
         { "key": "X-DeltaFTP-Signature", "value": "DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7" }
       ]
+    },
+    {
+      "source": "/(.*)\\.cer",
+      "headers": [
+        { "key": "Content-Type", "value": "application/x-x509-ca-cert" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"DeltaFTP-Certificate.cer\"" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.bat",
+      "headers": [
+        { "key": "Content-Type", "value": "application/x-bat" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"Trust-Certificate.bat\"" }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/download/installer",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "permanent": false
+    },
+    {
+      "source": "/download/setup",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "permanent": false
+    },
+    {
+      "source": "/download/portable",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%201.0.0.exe",
+      "permanent": false
+    },
+    {
+      "source": "/download/exe",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "permanent": false
+    },
+    {
+      "source": "/download",
+      "destination": "/#downloads",
+      "permanent": false
+    },
+    {
+      "source": "/releases",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases",
+      "permanent": false
+    },
+    {
+      "source": "/github",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP",
+      "permanent": false
     }
   ],
   "rewrites": [
-    { "source": "/", "destination": "/launcher/index.html" },
+    { "source": "/api/download", "destination": "/api/download" },
+    { "source": "/download/cert", "destination": "/launcher/DeltaFTP-Certificate.cer" },
+    { "source": "/download/trust-script", "destination": "/launcher/Trust-Certificate.bat" },
+    { "source": "/DeltaFTP-Certificate.cer", "destination": "/launcher/DeltaFTP-Certificate.cer" },
+    { "source": "/Trust-Certificate.bat", "destination": "/launcher/Trust-Certificate.bat" },
     { "source": "/landing", "destination": "/launcher/index.html" },
     { "source": "/launcher", "destination": "/launcher/index.html" },
-    { "source": "/download/cert", "destination": "/launcher/DeltaFTP-Certificate.cer" },
-    { "source": "/download/trust-script", "destination": "/launcher/Trust-Certificate.bat" }
+    { "source": "/showcase", "destination": "/launcher/index.html" },
+    { "source": "/", "destination": "/launcher/index.html" }
   ]
 }
-

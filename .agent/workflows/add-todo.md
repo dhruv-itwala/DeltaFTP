@@ -13,17 +13,20 @@ Quickly capture an idea, task, or issue without interrupting current work flow.
 **Item:** $ARGUMENTS (the todo description)
 
 **Flags:**
-- `--priority high|medium|low` — Set priority (default: medium)
+
+- `--priority high|medium|low` - Set priority (default: medium)
 
 **Output:**
-- `.gsd/TODO.md` — Accumulated todo items
-</context>
+
+- `.gsd/TODO.md` - Accumulated todo items
+  </context>
 
 <process>
 
 ## 1. Parse Arguments
 
 Extract:
+
 - Todo description
 - Priority (default: medium)
 
@@ -44,7 +47,7 @@ if (-not (Test-Path ".gsd/TODO.md")) {
 Append to `.gsd/TODO.md`:
 
 ```markdown
-- [ ] {description} `{priority}` — {date}
+- [ ] {description} `{priority}` - {date}
 ```
 
 ---
@@ -61,7 +64,7 @@ Priority: {priority}
 
 ───────────────────────────────────────────────────────
 
-/check-todos — see all pending items
+/check-todos - see all pending items
 
 ───────────────────────────────────────────────────────
 ```

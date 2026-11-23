@@ -610,19 +610,19 @@ export default function App() {
                       <ul className="space-y-2 text-slate-700 font-medium">
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 font-bold">•</span>
-                          <span><strong>Xiaomi / Redmi / POCO File Manager</strong> — Tap "Share to PC" / "Start" (port 2026 / 2121).</span>
+                          <span><strong>Xiaomi / Redmi / POCO File Manager</strong> - Tap "Share to PC" / "Start" (port 2026 / 2121).</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 font-bold">•</span>
-                          <span><strong>WiFi FTP Server</strong> (by Medha Apps) — lightweight, 1-tap start.</span>
+                          <span><strong>WiFi FTP Server</strong> (by Medha Apps) - lightweight, 1-tap start.</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 font-bold">•</span>
-                          <span><strong>Solid Explorer</strong> — Built-in FTP Server under Toolbox (port 2121).</span>
+                          <span><strong>Solid Explorer</strong> - Built-in FTP Server under Toolbox (port 2121).</span>
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-600 font-bold">•</span>
-                          <span><strong>Primitive FTPd</strong> (F-Droid) — Open source, ports 21 or 2221.</span>
+                          <span><strong>Primitive FTPd</strong> (F-Droid) - Open source, ports 21 or 2221.</span>
                         </li>
                       </ul>
                     </div>

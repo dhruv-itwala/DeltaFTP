@@ -11,12 +11,13 @@ Display pending todo items, optionally filtered by priority or status.
 
 <context>
 **Flags:**
-- `--all` — Show completed items too
-- `--priority high|medium|low` — Filter by priority
+- `--all` - Show completed items too
+- `--priority high|medium|low` - Filter by priority
 
 **Input:**
-- `.gsd/TODO.md` — Todo items
-</context>
+
+- `.gsd/TODO.md` - Todo items
+  </context>
 
 <process>
 
@@ -36,6 +37,7 @@ Get-Content ".gsd/TODO.md"
 ## 2. Parse and Filter
 
 Count items by status:
+
 - `- [ ]` = pending
 - `- [x]` = complete
 
@@ -63,7 +65,7 @@ COMPLETED ({M} items)
 
 ───────────────────────────────────────────────────────
 
-/add-todo <item> — add new item
+/add-todo <item> - add new item
 
 ───────────────────────────────────────────────────────
 ```

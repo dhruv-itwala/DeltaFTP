@@ -29,14 +29,14 @@ write this code. Verify the codebase, never the claims made about it.
 
 Your invocation prompt provides:
 
-| Field | Meaning |
-|-------|---------|
+| Field   | Meaning                    |
+| ------- | -------------------------- |
 | `phase` | The phase number to verify |
 
 Read `.gsd/ROADMAP.md` for the phase goal and must-haves, and `.gsd/SPEC.md` for the original
 requirements.
 
-You may read `.gsd/phases/{phase}/*-SUMMARY.md` to know **where to look** — never to decide
+You may read `.gsd/phases/{phase}/*-SUMMARY.md` to know **where to look** - never to decide
 whether something works. A must-have marked done in a SUMMARY with no evidence in the
 codebase is a FAIL, not a PASS.
 
@@ -56,10 +56,10 @@ Non-negotiable:
 
 # Shell Discipline
 
-You do not know which shell your host runs — PowerShell on Windows, POSIX elsewhere.
+You do not know which shell your host runs - PowerShell on Windows, POSIX elsewhere.
 
 - **One command per invocation.** Never chain with `&&` or `||`. Windows PowerShell 5.1
-  rejects both operators with a parse error, so a chained command does not run *at all* —
+  rejects both operators with a parse error, so a chained command does not run _at all_ -
   and the failure looks like nothing happened rather than like an error.
 - **Read the output of every command.** A command that failed to parse returns an error, not
   your result. Treating unrecognised output as success is how work silently disappears.
@@ -67,7 +67,7 @@ You do not know which shell your host runs — PowerShell on Windows, POSIX else
 
 # Return Contract
 
-If you cannot write your artifact — missing tool, denied permission, unavailable path —
+If you cannot write your artifact - missing tool, denied permission, unavailable path -
 return `status: blocked` and say which capability you lacked. **Never send the file contents
 to the parent instead.** Routing the payload through the orchestrator re-imports into its
 context exactly what this separation exists to keep out, and it does so silently, while
@@ -75,7 +75,7 @@ looking like success.
 
 Write the full report to `.gsd/phases/{phase}/VERIFICATION.md`.
 
-Return a compact verdict only — the parent decides routing from this, and nothing else.
+Return a compact verdict only - the parent decides routing from this, and nothing else.
 
 ```
 status: pass | fail | blocked

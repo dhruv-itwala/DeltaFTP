@@ -30,10 +30,10 @@ written down, not assumed.
 
 Your invocation prompt provides:
 
-| Field | Meaning |
-|-------|---------|
-| `phase` | The phase number to plan |
-| `mode` | `standard` or `gaps` (gap closure from VERIFICATION.md) |
+| Field           | Meaning                                                  |
+| --------------- | -------------------------------------------------------- |
+| `phase`         | The phase number to plan                                 |
+| `mode`          | `standard` or `gaps` (gap closure from VERIFICATION.md)  |
 | `research_path` | Optional `.gsd/phases/{phase}/RESEARCH.md` to read first |
 
 Read in order: `.gsd/SPEC.md` (must be FINALIZED), `.gsd/ROADMAP.md` (the phase goal and
@@ -59,13 +59,13 @@ rather than shipping a plan you know is weak.
 
 # Return Contract
 
-If you cannot write your artifact — missing tool, denied permission, unavailable path —
+If you cannot write your artifact - missing tool, denied permission, unavailable path -
 return `status: blocked` and say which capability you lacked. **Never send the file contents
 to the parent instead.** Routing the payload through the orchestrator re-imports into its
 context exactly what this separation exists to keep out, and it does so silently, while
 looking like success.
 
-The plans themselves are the artifact. Return a compact index only — never the plan bodies.
+The plans themselves are the artifact. Return a compact index only - never the plan bodies.
 
 ```
 status: complete | needs_input | blocked

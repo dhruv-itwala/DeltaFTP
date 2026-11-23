@@ -15,6 +15,7 @@ Install GSD for Antigravity into the current project from GitHub.
 Look for GSD marker directories:
 
 **PowerShell:**
+
 ```powershell
 $alreadyInstalled = (Test-Path ".agents") -or (Test-Path ".agent") -or (Test-Path ".gsd")
 if ($alreadyInstalled) {
@@ -23,6 +24,7 @@ if ($alreadyInstalled) {
 ```
 
 **Bash:**
+
 ```bash
 if [ -d ".agents" ] || [ -d ".agent" ] || [ -d ".gsd" ]; then
     echo "GSD files detected in this project."
@@ -30,6 +32,7 @@ fi
 ```
 
 **If already installed:**
+
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  GSD ► ALREADY INSTALLED
@@ -39,8 +42,8 @@ GSD files already exist in this project.
 
 ───────────────────────────────────────────────────────
 
-A) Reinstall — Overwrite with latest version
-B) Cancel — Keep current installation
+A) Reinstall - Overwrite with latest version
+B) Cancel - Keep current installation
 
 If you want to update instead: /update
 
@@ -63,6 +66,7 @@ git clone --depth 1 https://github.com/toonight/get-shit-done-for-antigravity.gi
 ## 3. Copy Files
 
 **PowerShell:**
+
 ```powershell
 # Core directories
 Copy-Item -Recurse ".gsd-install-temp\.agent" ".\"
@@ -80,6 +84,7 @@ Copy-Item -Force ".gsd-install-temp\model_capabilities.yaml" ".\"
 ```
 
 **Bash:**
+
 ```bash
 # Core directories
 cp -r .gsd-install-temp/.agent ./
@@ -101,11 +106,13 @@ cp .gsd-install-temp/model_capabilities.yaml ./
 ## 4. Cleanup
 
 **PowerShell:**
+
 ```powershell
 Remove-Item -Recurse -Force ".gsd-install-temp"
 ```
 
 **Bash:**
+
 ```bash
 rm -rf .gsd-install-temp
 ```
@@ -129,8 +136,8 @@ Recommended .gitignore additions for session-specific files:
 
 ───────────────────────────────────────────────────────
 
-A) Yes — Add recommended entries
-B) No — Skip
+A) Yes - Add recommended entries
+B) No - Skip
 
 ───────────────────────────────────────────────────────
 ```
@@ -148,7 +155,7 @@ GSD for Antigravity has been installed.
 
 Files installed:
 • .agent/        (workflows)
-• .agents/       (subagents + skills — Agent Skills standard)
+• .agents/       (subagents + skills - Agent Skills standard)
 • .gemini/       (Gemini integration)
 • .gsd/          (project state templates)
 • adapters/      (model-specific enhancements)
@@ -162,7 +169,7 @@ Files installed:
 
 Next step:
 
-/new-project — Initialize your project with GSD
+/new-project - Initialize your project with GSD
 
 ───────────────────────────────────────────────────────
 ```

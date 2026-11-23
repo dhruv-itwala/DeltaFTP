@@ -60,12 +60,17 @@ const releaseDir = path.join(__dirname, '..', '..', 'release');
 const certsDir = path.join(__dirname, '..', '..', 'certs');
 const projectRootDir = path.join(__dirname, '..', '..');
 
-app.get('/download/installer', (req, res) => {
+const GITHUB_RELEASE_BASE = process.env.DELTAFTP_RELEASE_BASE_URL || 'https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download';
+const GITHUB_RELEASES_PAGE = 'https://github.com/dhruv-itwala/DeltaFTP/releases';
+const GITHUB_REPO_URL = 'https://github.com/dhruv-itwala/DeltaFTP';
+
+app.get(['/download/installer', '/download/setup', '/download/exe'], (req, res) => {
   const filePath = path.join(releaseDir, 'DeltaFTP Setup 1.0.0.exe');
   if (fs.existsSync(filePath)) {
     return res.download(filePath, 'DeltaFTP Setup 1.0.0.exe');
   }
-  res.status(404).send('Installer file not found on server.');
+  const remoteUrl = process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%20Setup%201.0.0.exe`;
+  return res.redirect(remoteUrl);
 });
 
 app.get('/download/portable', (req, res) => {
@@ -73,23 +78,95 @@ app.get('/download/portable', (req, res) => {
   if (fs.existsSync(filePath)) {
     return res.download(filePath, 'DeltaFTP 1.0.0.exe');
   }
-  res.status(404).send('Portable executable not found on server.');
+  const remoteUrl = process.env.DELTAFTP_PORTABLE_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%201.0.0.exe`;
+  return res.redirect(remoteUrl);
 });
 
 app.get('/download/cert', (req, res) => {
-  const filePath = path.join(certsDir, 'DeltaFTP-Certificate.cer');
-  if (fs.existsSync(filePath)) {
-    return res.download(filePath, 'DeltaFTP-Certificate.cer');
+  const possiblePaths = [
+    path.join(certsDir, 'DeltaFTP-Certificate.cer'),
+    path.join(projectRootDir, 'launcher', 'DeltaFTP-Certificate.cer'),
+    path.join(projectRootDir, 'landing', 'DeltaFTP-Certificate.cer'),
+    path.join(projectRootDir, 'DeltaFTP-Certificate.cer')
+  ];
+  for (const p of possiblePaths) {
+    if (fs.existsSync(p)) {
+      return res.download(p, 'DeltaFTP-Certificate.cer');
+    }
   }
-  res.status(404).send('Public certificate not found.');
+  return res.redirect('https://raw.githubusercontent.com/dhruv-itwala/DeltaFTP/master/certs/DeltaFTP-Certificate.cer');
 });
 
 app.get('/download/trust-script', (req, res) => {
-  const filePath = path.join(projectRootDir, 'Trust-Certificate.bat');
-  if (fs.existsSync(filePath)) {
-    return res.download(filePath, 'Trust-Certificate.bat');
+  const possiblePaths = [
+    path.join(projectRootDir, 'Trust-Certificate.bat'),
+    path.join(projectRootDir, 'launcher', 'Trust-Certificate.bat'),
+    path.join(projectRootDir, 'landing', 'Trust-Certificate.bat')
+  ];
+  for (const p of possiblePaths) {
+    if (fs.existsSync(p)) {
+      return res.download(p, 'Trust-Certificate.bat');
+    }
   }
-  res.status(404).send('Trust script not found.');
+  return res.redirect('https://raw.githubusercontent.com/dhruv-itwala/DeltaFTP/master/Trust-Certificate.bat');
+});
+
+app.get('/releases', (req, res) => res.redirect(GITHUB_RELEASES_PAGE));
+app.get('/github', (req, res) => res.redirect(GITHUB_REPO_URL));
+
+// API download routing & JSON metadata
+app.get('/api/download', (req, res) => {
+  const file = (req.query.file || req.query.type || '').toString().toLowerCase();
+  if (file === 'installer' || file === 'setup' || file === 'exe') {
+    return res.redirect('/download/installer');
+  }
+  if (file === 'portable') {
+    return res.redirect('/download/portable');
+  }
+  if (file === 'cert' || file === 'certificate') {
+    return res.redirect('/download/cert');
+  }
+  if (file === 'trust-script' || file === 'trust' || file === 'bat') {
+    return res.redirect('/download/trust-script');
+  }
+  if (file === 'releases') {
+    return res.redirect(GITHUB_RELEASES_PAGE);
+  }
+
+  res.json({
+    app: 'DeltaFTP',
+    version: '1.0.0',
+    tagline: 'Cross-Device LAN FTP Hub & Auto-Scanner',
+    author: 'Dhruv Itwala',
+    signature: 'DHRUV-ITWALA-DELTAFTP-CORE-AUTH-9X29A7',
+    copyright: '© 2026 Dhruv Itwala. All Rights Reserved.',
+    downloads: {
+      installer: {
+        title: 'Windows Setup Installer (.exe)',
+        size: '119 MB',
+        path: '/download/installer',
+        mirror: `${GITHUB_RELEASE_BASE}/DeltaFTP%20Setup%201.0.0.exe`
+      },
+      portable: {
+        title: 'Portable Standalone Executable (.exe)',
+        size: '107 MB',
+        path: '/download/portable',
+        mirror: `${GITHUB_RELEASE_BASE}/DeltaFTP%201.0.0.exe`
+      },
+      certificate: {
+        title: 'Public Code-Signing Certificate (.cer)',
+        path: '/download/cert'
+      },
+      trustScript: {
+        title: '1-Click Certificate Trust Script (.bat)',
+        path: '/download/trust-script'
+      }
+    },
+    mirrors: {
+      githubReleases: GITHUB_RELEASES_PAGE,
+      sourceRepo: GITHUB_REPO_URL
+    }
+  });
 });
 
 // Serve animated product landing page at /landing and /launcher
