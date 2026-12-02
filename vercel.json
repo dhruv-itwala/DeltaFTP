@@ -34,22 +34,22 @@
   "redirects": [
     {
       "source": "/download/installer",
-      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP.Setup.1.0.0.exe",
       "permanent": false
     },
     {
       "source": "/download/setup",
-      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP.Setup.1.0.0.exe",
       "permanent": false
     },
     {
       "source": "/download/portable",
-      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%201.0.0.exe",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP.1.0.0.exe",
       "permanent": false
     },
     {
       "source": "/download/exe",
-      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP%20Setup%201.0.0.exe",
+      "destination": "https://github.com/dhruv-itwala/DeltaFTP/releases/latest/download/DeltaFTP.Setup.1.0.0.exe",
       "permanent": false
     },
     {

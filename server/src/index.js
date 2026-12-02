@@ -69,7 +69,7 @@ app.get(['/download/installer', '/download/setup', '/download/exe'], (req, res) 
   if (fs.existsSync(filePath)) {
     return res.download(filePath, 'DeltaFTP Setup 1.0.0.exe');
   }
-  const remoteUrl = process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%20Setup%201.0.0.exe`;
+  const remoteUrl = process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP.Setup.1.0.0.exe`;
   return res.redirect(remoteUrl);
 });
 
@@ -78,7 +78,7 @@ app.get('/download/portable', (req, res) => {
   if (fs.existsSync(filePath)) {
     return res.download(filePath, 'DeltaFTP 1.0.0.exe');
   }
-  const remoteUrl = process.env.DELTAFTP_PORTABLE_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%201.0.0.exe`;
+  const remoteUrl = process.env.DELTAFTP_PORTABLE_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP.1.0.0.exe`;
   return res.redirect(remoteUrl);
 });
 

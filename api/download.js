@@ -5,9 +5,9 @@ module.exports = function handler(req, res) {
   const GITHUB_RELEASES_PAGE = 'https://github.com/dhruv-itwala/DeltaFTP/releases';
 
   const downloadTargets = {
-    installer: process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%20Setup%201.0.0.exe`,
-    setup: process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%20Setup%201.0.0.exe`,
-    portable: process.env.DELTAFTP_PORTABLE_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP%201.0.0.exe`,
+    installer: process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP.Setup.1.0.0.exe`,
+    setup: process.env.DELTAFTP_INSTALLER_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP.Setup.1.0.0.exe`,
+    portable: process.env.DELTAFTP_PORTABLE_URL || `${GITHUB_RELEASE_BASE}/DeltaFTP.1.0.0.exe`,
     cert: '/download/cert',
     'trust-script': '/download/trust-script',
     releases: GITHUB_RELEASES_PAGE
