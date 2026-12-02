@@ -297,10 +297,11 @@ export default function FileExplorer({
           <button
             onClick={() => onOpenUpload(currentPath)}
             disabled={loading}
+            title="Upload Files or Folder"
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50"
           >
             <Upload className="w-4 h-4" />
-            <span>Upload Files</span>
+            <span>Upload</span>
           </button>
 
           <button

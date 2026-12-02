@@ -1,6 +1,51 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, UploadCloud, File, AlertCircle, Loader2, CheckCircle2, Zap } from 'lucide-react';
+import { X, UploadCloud, File, FolderUp, AlertCircle, Loader2, Zap } from 'lucide-react';
 import { uploadFtpFile, getUploadProgress } from '../api/client';
+
+/**
+ * Recursively read all files from a dropped FileSystemEntry (files or directories).
+ */
+async function readEntryFiles(entry, pathPrefix = '') {
+  if (!entry) return [];
+  if (entry.isFile) {
+    return new Promise((resolve) => {
+      entry.file(
+        (file) => {
+          const relativePath = pathPrefix ? `${pathPrefix}/${file.name}` : file.name;
+          resolve([{ file, relativePath }]);
+        },
+        () => resolve([])
+      );
+    });
+  }
+  if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const readAllEntries = () =>
+      new Promise((resolve) => {
+        const all = [];
+        const readBatch = () => {
+          reader.readEntries(
+            (batch) => {
+              if (!batch || batch.length === 0) {
+                resolve(all);
+              } else {
+                all.push(...batch);
+                readBatch();
+              }
+            },
+            () => resolve(all)
+          );
+        };
+        readBatch();
+      });
+
+    const entries = await readAllEntries();
+    const dirPrefix = pathPrefix ? `${pathPrefix}/${entry.name}` : entry.name;
+    const nested = await Promise.all(entries.map((child) => readEntryFiles(child, dirPrefix)));
+    return nested.flat();
+  }
+  return [];
+}
 
 export default function UploadModal({ 
   isOpen, 
@@ -11,7 +56,8 @@ export default function UploadModal({
 }) {
   if (!isOpen) return null;
 
-  const [files, setFiles] = useState([]);
+  // Each item: { file: File, relativePath: string }
+  const [items, setItems] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
   const [currentUploadId, setCurrentUploadId] = useState(null);
@@ -25,6 +71,7 @@ export default function UploadModal({
   
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
   const pollingRef = useRef(null);
 
   // Clean up polling interval on unmount
@@ -36,33 +83,57 @@ export default function UploadModal({
 
   const handleFileSelect = (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      setFiles(Array.from(e.target.files));
+      const selected = Array.from(e.target.files).map((file) => ({
+        file,
+        relativePath: file.webkitRelativePath || file.name
+      }));
+      setItems(selected);
       setError(null);
+      e.target.value = '';
     }
   };
 
-  const handleDrop = (e) => {
+  const handleDrop = async (e) => {
     e.preventDefault();
+    if (isUploading) return;
+
+    const dataItems = e.dataTransfer?.items;
+    if (dataItems && dataItems.length > 0 && typeof dataItems[0].webkitGetAsEntry === 'function') {
+      const entries = Array.from(dataItems)
+        .map((item) => item.webkitGetAsEntry())
+        .filter(Boolean);
+      const extracted = (await Promise.all(entries.map((entry) => readEntryFiles(entry)))).flat();
+      if (extracted.length > 0) {
+        setItems(extracted);
+        setError(null);
+        return;
+      }
+    }
+
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      setFiles(Array.from(e.dataTransfer.files));
+      const dropped = Array.from(e.dataTransfer.files).map((file) => ({
+        file,
+        relativePath: file.webkitRelativePath || file.name
+      }));
+      setItems(dropped);
       setError(null);
     }
   };
 
   const startUpload = async () => {
-    if (files.length === 0 || isUploading) return;
+    if (items.length === 0 || isUploading) return;
     setIsUploading(true);
     setError(null);
 
     try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+      for (let i = 0; i < items.length; i++) {
+        const { file, relativePath } = items[i];
         setCurrentFileIndex(i);
         setTotalFileBytes(file.size);
         setTransferredBytes(0);
         setLivePercent(0);
         setTransferSpeed(0);
-        setStatusMessage('Connecting to FTP server...');
+        setStatusMessage('Connecting to target...');
 
         // Generate unique tracking ID for this file upload
         const uploadId = `up_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -78,7 +149,7 @@ export default function UploadModal({
               setTotalFileBytes(data.total || file.size);
               setLivePercent(data.percent || 0);
               setTransferSpeed(data.speed || 0);
-              setStatusMessage('Writing data to Phone FTP Server...');
+              setStatusMessage('Transferring data...');
             } else if (data && data.status === 'completed') {
               setLivePercent(100);
               setTransferredBytes(file.size);
@@ -90,13 +161,13 @@ export default function UploadModal({
           }
         }, 250);
 
-        // Run upload request
-        await uploadFtpFile(credentials, currentPath, file, uploadId);
+        // Run upload request (with relativePath for folder structure)
+        await uploadFtpFile(credentials, currentPath, file, uploadId, relativePath);
 
         if (pollingRef.current) clearInterval(pollingRef.current);
         setLivePercent(100);
         setTransferredBytes(file.size);
-        setStatusMessage('Saved to FTP server successfully!');
+        setStatusMessage('Saved successfully!');
       }
 
       // Small delay so user sees 100% completion
@@ -116,6 +187,7 @@ export default function UploadModal({
 
   const formatSize = (bytes) => {
     if (!bytes && bytes !== 0) return '0 B';
+    if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -150,7 +222,7 @@ export default function UploadModal({
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-sm">
-                Upload Files to Server
+                Upload Files or Folder
               </h3>
               <p className="text-xs text-slate-500 font-mono">
                 Target: {currentPath || '/'}
@@ -172,7 +244,7 @@ export default function UploadModal({
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             onClick={() => !isUploading && fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-7 text-center transition-all duration-150 ${
+            className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all duration-150 ${
               isUploading 
                 ? 'border-slate-200 bg-slate-50/50 cursor-not-allowed opacity-60' 
                 : 'border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/20 cursor-pointer'
@@ -186,33 +258,71 @@ export default function UploadModal({
               onChange={handleFileSelect}
               className="hidden"
             />
+            <input
+              type="file"
+              webkitdirectory=""
+              directory=""
+              multiple
+              disabled={isUploading}
+              ref={folderInputRef}
+              onChange={handleFileSelect}
+              className="hidden"
+            />
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
               <UploadCloud className="w-6 h-6" />
             </div>
             <p className="text-sm font-bold text-slate-800">
-              Click to browse or drag &amp; drop files here
+              Drag &amp; drop files or folders here
             </p>
-            <p className="text-xs text-slate-500 mt-1">
-              Supports photos, videos, music, documents, archives
+            <p className="text-xs text-slate-500 mt-1 mb-3">
+              Preserves nested folder structure automatically
             </p>
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-colors"
+              >
+                <File className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Select Files</span>
+              </button>
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  folderInputRef.current?.click();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors"
+              >
+                <FolderUp className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Select Folder</span>
+              </button>
+            </div>
           </div>
 
           {/* Selected Files List (before start) */}
-          {!isUploading && files.length > 0 && (
+          {!isUploading && items.length > 0 && (
             <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
               <p className="text-xs font-bold text-slate-700">
-                Selected {files.length} file{files.length > 1 ? 's' : ''}:
+                Selected {items.length} file{items.length > 1 ? 's' : ''}:
               </p>
-              {files.map((f, idx) => (
+              {items.map((item, idx) => (
                 <div 
                   key={idx}
                   className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs shadow-2xs"
                 >
                   <div className="flex items-center gap-2 truncate pr-2">
                     <File className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="text-slate-800 font-medium truncate">{f.name}</span>
+                    <span className="text-slate-800 font-medium truncate" title={item.relativePath}>
+                      {item.relativePath}
+                    </span>
                   </div>
-                  <span className="text-slate-500 font-mono shrink-0 font-medium">{formatSize(f.size)}</span>
+                  <span className="text-slate-500 font-mono shrink-0 font-medium">{formatSize(item.file.size)}</span>
                 </div>
               ))}
             </div>
@@ -229,10 +339,10 @@ export default function UploadModal({
                   </div>
                   <div className="truncate">
                     <p className="text-xs font-bold text-slate-900 truncate">
-                      {files[currentFileIndex]?.name}
+                      {items[currentFileIndex]?.relativePath}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      File {currentFileIndex + 1} of {files.length}
+                      File {currentFileIndex + 1} of {items.length}
                     </p>
                   </div>
                 </div>
@@ -257,7 +367,7 @@ export default function UploadModal({
                 <div className="flex items-center gap-1.5 font-mono">
                   <span className="font-bold text-slate-900">{formatSize(transferredBytes)}</span>
                   <span>/</span>
-                  <span>{formatSize(totalFileBytes || files[currentFileIndex]?.size)}</span>
+                  <span>{formatSize(totalFileBytes || items[currentFileIndex]?.file.size)}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -304,7 +414,7 @@ export default function UploadModal({
             <button
               type="button"
               onClick={startUpload}
-              disabled={files.length === 0 || isUploading}
+              disabled={items.length === 0 || isUploading}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isUploading ? (
@@ -315,7 +425,7 @@ export default function UploadModal({
               ) : (
                 <>
                   <UploadCloud className="w-3.5 h-3.5" />
-                  <span>Start Upload ({files.length})</span>
+                  <span>Start Upload ({items.length})</span>
                 </>
               )}
             </button>

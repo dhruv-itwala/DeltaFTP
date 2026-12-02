@@ -269,8 +269,14 @@ async function uploadFile(credentials, remoteDirPath, localFilePath, targetFileN
       });
     }
 
-    const destination = path.posix.join(remoteDirPath, targetFileName);
-    await client.uploadFrom(localFilePath, destination);
+    const normalizedDir = remoteDirPath ? remoteDirPath.replace(/\\/g, '/') : '/';
+    if (normalizedDir && normalizedDir !== '/') {
+      await client.ensureDir(normalizedDir);
+      await client.uploadFrom(localFilePath, targetFileName);
+    } else {
+      const destination = path.posix.join('/', targetFileName);
+      await client.uploadFrom(localFilePath, destination);
+    }
 
     if (onProgress) {
       onProgress({ transferred: totalBytes, total: totalBytes, percent: 100 });

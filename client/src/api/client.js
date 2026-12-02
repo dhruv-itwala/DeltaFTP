@@ -71,7 +71,7 @@ export const getUploadProgress = async (uploadId) => {
   return data;
 };
 
-export const uploadFtpFile = async (credentials, targetPath, file, uploadId) => {
+export const uploadFtpFile = async (credentials, targetPath, file, uploadId, relativePath = '') => {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('targetPath', targetPath);
@@ -79,6 +79,9 @@ export const uploadFtpFile = async (credentials, targetPath, file, uploadId) => 
   formData.append('port', credentials.port);
   formData.append('user', credentials.user || 'anonymous');
   formData.append('password', credentials.password || '');
+  if (relativePath) {
+    formData.append('relativePath', relativePath);
+  }
   if (uploadId) {
     formData.append('uploadId', uploadId);
   }

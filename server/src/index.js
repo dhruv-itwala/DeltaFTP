@@ -381,8 +381,23 @@ app.post('/api/ftp/upload', upload.single('file'), async (req, res) => {
     tempFilePath = req.file.path;
     const totalBytes = fs.existsSync(tempFilePath) ? fs.statSync(tempFilePath).size : 0;
     const credentials = parseCredentials(req);
-    const remoteDirPath = req.body.targetPath || '/';
-    const targetFileName = req.body.fileName || req.file.originalname;
+    const baseRemoteDir = req.body.targetPath || '/';
+    const rawRelativePath = (req.body.relativePath || '').toString().replace(/\\/g, '/').trim();
+
+    let remoteDirPath = baseRemoteDir;
+    let targetFileName = req.body.fileName || req.file.originalname;
+
+    if (rawRelativePath) {
+      // Strip leading slashes and any '..' path traversal segments
+      const safeParts = rawRelativePath.split('/').filter((p) => p && p !== '.' && p !== '..');
+      if (safeParts.length > 1) {
+        const subDir = safeParts.slice(0, -1).join('/');
+        remoteDirPath = path.posix.join(baseRemoteDir, subDir);
+        targetFileName = safeParts[safeParts.length - 1];
+      } else if (safeParts.length === 1) {
+        targetFileName = safeParts[0];
+      }
+    }
 
     if (uploadId) {
       activeUploads.set(uploadId, {
